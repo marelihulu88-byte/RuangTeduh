@@ -103,6 +103,17 @@ async function callAppsScript(target, requestId) {
 
 export default {
   async fetch(request, env) {
+    const incoming = new URL(request.url);
+
+    // Serve the Vite-built Development frontend for non-API paths.
+    // API routes below remain isolated behind the Development origin and Apps Script checks.
+    if (!incoming.pathname.startsWith("/api/v1/")) {
+      if (!env.ASSETS) {
+        return new Response("Development frontend assets are not configured.", { status: 503 });
+      }
+      return env.ASSETS.fetch(request);
+    }
+
     const requestId = makeRequestId();
     const origin = request.headers.get("Origin") || "";
     const allowedOrigin = String(env.DEV_ALLOWED_ORIGIN || "").trim();
@@ -133,7 +144,6 @@ export default {
       return jsonResponse(failure("UPSTREAM_NOT_CONFIGURED", "Alamat Apps Script Development belum dipasang sebagai Secret Cloudflare.", requestId), 503, origin, allowedOrigin);
     }
 
-    const incoming = new URL(request.url);
     const params = new URLSearchParams();
     let action = "";
     if (incoming.pathname === "/api/v1/health") {
