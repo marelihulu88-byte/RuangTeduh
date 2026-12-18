@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
-import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration } from "./lib/api/services";
+import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead } from "./lib/api/services";
 import type { AuthorProfile, Work, WorkRevision } from "./data/types";
 import { paginateContent } from "./lib/reader/pagination";
 import type { DevelopmentAccount } from "./data/mockAuth";
@@ -235,6 +235,28 @@ export default function App() {
     }).catch(() => { /* No active Development session. */ });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!account?.id) {
+      setNotifications([]);
+      return;
+    }
+    let active = true;
+    getMyNotifications().then((result) => {
+      if (!active) return;
+      setNotifications(result.items.map((item) => ({
+        id: item.id,
+        type: item.type === "publication_approved" ? "publication" : item.type === "publication_update" ? "revision" : "publication",
+        title: item.title,
+        message: item.message,
+        createdAt: item.createdAt,
+        read: Boolean(item.readAt),
+      })));
+    }).catch((error) => {
+      if (active) setSaveMessage(error instanceof Error ? error.message : "Notifikasi belum dapat dimuat dari server.");
+    });
+    return () => { active = false; };
+  }, [account?.id]);
 
   useEffect(() => {
     if (!adminPortalOpen || adminTab !== "publication" || account?.role !== "owner") return;
@@ -475,8 +497,22 @@ export default function App() {
     setNotifications((current) => [{ id: `notice-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, type, title, message, createdAt: new Date().toISOString(), read: false }, ...current].slice(0, 60));
   };
 
-  const markNotificationRead = (id: string) => setNotifications((current) => current.map((item) => item.id === id ? { ...item, read: true } : item));
-  const markAllNotificationsRead = () => setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+  const markNotificationRead = async (id: string) => {
+    try {
+      await markMyNotificationRead(id);
+      setNotifications((current) => current.map((item) => item.id === id ? { ...item, read: true } : item));
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : "Status notifikasi belum berhasil diperbarui.");
+    }
+  };
+  const markAllNotificationsRead = async () => {
+    try {
+      await markMyNotificationRead("*");
+      setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : "Notifikasi belum berhasil ditandai dibaca.");
+    }
+  };
 
   const requireCommunityAccount = () => {
     if (account) return true;
@@ -756,7 +792,7 @@ export default function App() {
         <section className="notification-panel" aria-label="Pusat notifikasi anggota">
           <div className="notification-heading"><div><p className="eyebrow">PUSAT NOTIFIKASI</p><h2>Kabar untukmu.</h2><p>{notifications.filter((item) => !item.read).length} belum dibaca</p></div><div className="notification-actions"><button type="button" onClick={markAllNotificationsRead}>Tandai semua dibaca</button><button type="button" aria-label="Tutup notifikasi" onClick={() => setNotificationOpen(false)}>×</button></div></div>
           {notifications.length === 0 ? <p className="empty-drafts">Belum ada kabar. Aktivitas akunmu akan muncul di sini.</p> : <div className="notification-list">{notifications.map((item) => <article className={`notification-item ${item.read ? "is-read" : "is-unread"}`} key={item.id}><span className={`notification-icon notification-${item.type}`}>{item.type === "reply" || item.type === "comment" ? "✎" : item.type === "revision" ? "↻" : item.type === "security" ? "⌑" : item.type === "follow" ? "♡" : "✧"}</span><div><strong>{item.title}</strong><p>{item.message}</p><time>{new Date(item.createdAt).toLocaleString("id-ID")}</time></div>{!item.read && <button type="button" className="notification-read" onClick={() => markNotificationRead(item.id)}>Tandai dibaca</button>}</article>)}</div>}
-          <p className="studio-disclaimer">Simulasi Development: notifikasi tersimpan hanya di browser ini, bukan dikirim dari server.</p>
+          <p className="studio-disclaimer">Notifikasi dimuat dari Spreadsheet Development dan status baca disimpan pada akunmu.</p>
         </section>
       )}
 
