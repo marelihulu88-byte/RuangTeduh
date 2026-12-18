@@ -3827,12 +3827,12 @@
 
                 renderOwnerControls();
                 refreshOwnerContactUI();
-                await sendToCloudflare('update_owner_profile', {
+                const profileSaved = await sendToCloudflare('update_owner_profile', {
                     displayName: ownerAccount.displayName,
                     contactEmail: ownerAccount.contactEmail,
                     contactWhatsapp: ownerAccount.contactWhatsapp
                 });
-                showToast('Profil Admin & kontak pemilik berhasil disimpan.', 'success');
+                showToast(profileSaved.ok ? 'Profil Admin & kontak pemilik berhasil disimpan.' : 'Profil berubah di tampilan, tetapi gagal disimpan ke database.', profileSaved.ok ? 'success' : 'error');
             });
 
             // Kontrol Lagu & Audio Khusus Admin
@@ -4151,8 +4151,12 @@
                 renderOwnerControls();
                 if (isAdmin()) renderAdminUsersAndComplaints();
 
-                await sendToCloudflare('complaint', newComplaint);
-                showToast('Pengaduan Anda sudah terkirim ke kotak masuk Admin.', 'success');
+                const sent = await sendToCloudflare('complaint', newComplaint);
+                if (sent.ok) {
+                    showToast('Pengaduan Anda sudah terkirim ke kotak masuk Admin.', 'success');
+                } else {
+                    showToast('Pengaduan belum terkirim ke server. Silakan coba lagi saat koneksi tersedia.', 'error');
+                }
             });
 
             // Penyesuaian ukuran layar untuk kanvas hujan & bintang
