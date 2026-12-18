@@ -4028,7 +4028,13 @@
             try {
                 const result = await secureUserRequest('user_me', {});
                 if (!result.user || result.user.role !== 'user') throw new Error('Sesi pengguna tidak valid.');
-                finishUserSignIn(result.user);
+                finishUserSignIn({
+                    id: result.user.id,
+                    displayName: result.user.displayName || result.user.display_name || 'Pengguna RuangTeduh',
+                    username: result.user.username || result.user.email || '',
+                    email: result.user.email || '',
+                    role: 'user'
+                });
             } catch (_) { setUserSessionToken(''); }
         }
 
