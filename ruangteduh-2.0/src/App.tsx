@@ -395,7 +395,7 @@ export default function App() {
 
   const decideSubmission = (id: string, decision: "approved" | "changes_requested") => {
     const selected = submissions.find((item) => item.id === id);
-    if (selected?.authorId === account?.id) pushNotification(decision === "approved" ? "publication" : "revision", decision === "approved" ? "Karyamu disetujui" : "Karyamu perlu revisi", decision === "approved" ? `“${selected.title}” disetujui dalam simulasi.` : `“${selected.title}” memerlukan perbaikan dalam simulasi.`);
+    if (selected && selected.authorId === account?.id) pushNotification(decision === "approved" ? "publication" : "revision", decision === "approved" ? "Karyamu disetujui" : "Karyamu perlu revisi", decision === "approved" ? `“${selected.title}” disetujui dalam simulasi.` : `“${selected.title}” memerlukan perbaikan dalam simulasi.`);
     setSubmissions((current) => current.map((item) =>
       item.id === id ? {
         ...item,
