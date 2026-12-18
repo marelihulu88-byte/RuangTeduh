@@ -108,6 +108,40 @@ async function createSession(DB, userId) {
   return { token, maxAge };
 }
 
+ 
+function cleanText(value, max = 5000) {
+  return String(value == null ? "" : value).trim().slice(0, max);
+}
+async function readState(DB) {
+  const row = await DB.prepare("SELECT data FROM app_state WHERE id = ?").bind("main").first();
+  try { return row ? JSON.parse(row.data) : {}; } catch { return {}; }
+}
+async function writeState(DB, state) {
+  await DB.prepare(
+    "INSERT INTO app_state (id, data, updated_at) VALUES ('main', ?, CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = CURRENT_TIMESTAMP"
+  ).bind(JSON.stringify(state)).run();
+}
+function mapPost(row) {
+  return {
+    id: row.id, title: row.title, category: row.type, mood: row.mood || "",
+    visibility: row.visibility || "publik", chapter: row.chapter || "",
+    authorId: row.user_id || "admin-owner", authorName: row.author_name || "Penjaga Payung",
+    createdAt: row.created_at, mediaData: "", mediaName: "", mediaCaption: "",
+    content: row.content || ""
+  };
+}
+function mapReport(row) {
+  let detail = {};
+  try { detail = JSON.parse(row.reason || "{}"); } catch { detail = { message: row.reason || "" }; }
+  return {
+    id: row.id, sender: cleanText(detail.sender || "Anonim", 120),
+    category: cleanText(detail.category || "Lainnya", 80),
+    message: cleanText(detail.message || "", 3000),
+    status: row.status === "resolved" ? "Selesai" : "Baru",
+    createdAt: row.created_at
+  };
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -193,20 +227,115 @@ export default {
           return json({ ok: true, user: admin }, 200, origin);
         }
 
-        return json({ ok: false, error: "Aksi belum diizinkan. Login Admin diperlukan." }, 401, origin);
+        // Pengunjung hanya boleh mengirim pengaduan; tidak dapat membaca atau mengubah data.
+        if (postAction === "complaint") {
+          const sender = cleanText(payload.sender || "Anonim", 120);
+          const category = cleanText(payload.category || "Lainnya", 80);
+          const message = cleanText(payload.message, 3000);
+          if (message.length < 5) return json({ ok: false, error: "Isi pengaduan terlalu pendek." }, 400, origin);
+          const id = "cmp-" + toB64Url(randomBytes(12));
+          const reason = JSON.stringify({ sender, category, message });
+          await env.DB.prepare(
+            "INSERT INTO reports (id, user_id, post_id, reason, status, created_at) VALUES (?, NULL, NULL, ?, 'open', CURRENT_TIMESTAMP)"
+          ).bind(id, reason).run();
+          return json({ ok: true, id }, 201, origin);
+        }
+
+        // Semua aksi di bawah ini hanya boleh dilakukan Admin yang sudah login.
+        const admin = await currentAdmin(request, env.DB);
+        if (!admin) return json({ ok: false, error: "Login Admin diperlukan." }, 401, origin);
+
+        if (postAction === "save_entry") {
+          const id = cleanText(payload.id, 100);
+          const title = cleanText(payload.title, 180);
+          const content = cleanText(payload.content, 30000);
+          const category = cleanText(payload.category, 40);
+          const mood = cleanText(payload.mood, 60);
+          const visibility = payload.visibility === "privat" ? "privat" : "publik";
+          const chapter = cleanText(payload.chapter, 180);
+          if (!id || !title || content.length < 1) return json({ ok: false, error: "Judul dan isi tulisan wajib diisi." }, 400, origin);
+          await env.DB.prepare(`
+            INSERT INTO posts (id, user_id, type, title, content, mood, is_anonymous, visibility, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?, 'approved', COALESCE((SELECT created_at FROM posts WHERE id = ?), CURRENT_TIMESTAMP), CURRENT_TIMESTAMP)
+            ON CONFLICT(id) DO UPDATE SET type=excluded.type, title=excluded.title, content=excluded.content, mood=excluded.mood, visibility=excluded.visibility, updated_at=CURRENT_TIMESTAMP
+          `).bind(id, admin.id, category, title, content, mood, visibility, id).run();
+          const state = await readState(env.DB);
+          state.entryMeta = state.entryMeta || {};
+          state.entryMeta[id] = { chapter };
+          await writeState(env.DB, state);
+          return json({ ok: true, id }, 200, origin);
+        }
+
+        if (postAction === "delete_entry") {
+          const id = cleanText(payload.id, 100);
+          if (!id) return json({ ok: false, error: "ID tulisan tidak valid." }, 400, origin);
+          await env.DB.prepare("DELETE FROM posts WHERE id = ?").bind(id).run();
+          return json({ ok: true }, 200, origin);
+        }
+
+        if (postAction === "update_complaint") {
+          const id = cleanText(payload.id, 100);
+          const status = payload.status === "Selesai" ? "resolved" : "open";
+          await env.DB.prepare("UPDATE reports SET status = ? WHERE id = ?").bind(status, id).run();
+          return json({ ok: true }, 200, origin);
+        }
+
+        if (postAction === "delete_complaint") {
+          const id = cleanText(payload.id, 100);
+          await env.DB.prepare("DELETE FROM reports WHERE id = ?").bind(id).run();
+          return json({ ok: true }, 200, origin);
+        }
+
+        if (postAction === "update_maintenance" || postAction === "update_owner_profile" || postAction === "update_audio_settings") {
+          const state = await readState(env.DB);
+          if (postAction === "update_maintenance") {
+            state.maintenance = {
+              active: !!payload.active,
+              message: cleanText(payload.message, 1000),
+              eta: cleanText(payload.eta, 100)
+            };
+          } else if (postAction === "update_owner_profile") {
+            state.ownerProfile = {
+              displayName: cleanText(payload.displayName, 100),
+              contactEmail: cleanText(payload.contactEmail, 180),
+              contactWhatsapp: cleanText(payload.contactWhatsapp, 40)
+            };
+          } else {
+            state.audioSettings = {
+              mode: payload.mode === "custom" ? "custom" : "preset",
+              presetId: cleanText(payload.presetId, 80),
+              customUrl: cleanText(payload.customUrl, 1000),
+              customName: cleanText(payload.customName, 120),
+              mixRain: !!payload.mixRain,
+              volume: Math.max(0, Math.min(1, Number(payload.volume) || 0))
+            };
+          }
+          await writeState(env.DB, state);
+          return json({ ok: true }, 200, origin);
+        }
+
+        return json({ ok: false, error: "Aksi tidak dikenal atau belum didukung." }, 400, origin);
+      }
+
+      if (request.method === "GET" && action === "public_entries") {
+        const result = await env.DB.prepare(
+          "SELECT id, user_id, type, title, content, mood, visibility, status, created_at, updated_at FROM posts WHERE status = 'approved' AND visibility = 'publik' ORDER BY created_at DESC LIMIT 200"
+        ).all();
+        return json({ ok: true, entries: (result.results || []).map(mapPost) }, 200, origin);
       }
 
       if (request.method === "GET" && action === "get_all") {
         const admin = await currentAdmin(request, env.DB);
         if (!admin) return json({ ok: false, error: "Login Admin diperlukan" }, 401, origin);
-        const row = await env.DB.prepare("SELECT data FROM app_state WHERE id = ?").bind("main").first();
-        let state = {};
-        try { state = row ? JSON.parse(row.data) : {}; } catch {}
+        const [posts, reports, state] = await Promise.all([
+          env.DB.prepare("SELECT id, user_id, type, title, content, mood, visibility, status, created_at, updated_at FROM posts ORDER BY created_at DESC LIMIT 500").all(),
+          env.DB.prepare("SELECT id, reason, status, created_at FROM reports ORDER BY created_at DESC LIMIT 500").all(),
+          readState(env.DB)
+        ]);
         return json({
-          ok: true,
-          users: state.users || [],
-          entries: state.entries || [],
-          complaints: state.complaints || [],
+          ok: true, users: state.users || [],
+          entries: (posts.results || []).map(mapPost),
+          complaints: (reports.results || []).map(mapReport),
           ownerProfile: state.ownerProfile || {},
           maintenance: state.maintenance || {},
           audioSettings: state.audioSettings || {}
