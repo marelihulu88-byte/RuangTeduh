@@ -73,6 +73,7 @@ This contract is a design and implementation boundary for the isolated 2.0 envir
 
 - Implemented in the isolated Apps Script Development source: `GET ?action=health` (read-only). It validates the Development spreadsheet name and all 28 schema headers, and returns a safe JSON envelope with a request ID.
 - Implemented in the isolated Apps Script Development source: `GET ?action=public_works` (read-only). It returns only rows from `POSTS` where `visibility=public` and `status=published`, with search/filter/pagination; it does not expose user IDs, email addresses, drafts, or private works. This route is committed to the Development branch but must be added to the separate Development Apps Script and redeployed before use.
+- Implemented in the isolated Apps Script Development source: `GET ?action=public_work&id=...` (read-only). It returns one work only when `visibility=public` and `status=published`, plus its chapter rows from `POST_CHAPTERS`; missing, private, draft, and pending works return `NOT_FOUND`. This route is committed to the Development branch but must be added to the separate Development Apps Script and redeployed before use.
 - The health endpoint is committed to `ruangteduh-2.0-dev` but has **not** been deployed as a Web App or connected to the frontend.
 - Authentication, gateway, remaining routes, and the production migration are not implemented.
 - The spreadsheet adapter is currently used only for read-only health/schema validation; no public write API exists.
