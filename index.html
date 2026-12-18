@@ -2135,44 +2135,13 @@
         }
 
         function getWorkerTemplateCode() {
-            const lines = [
-                "// Cloudflare Worker Proxy — Tempat Berteduh",
-                "// Simpan Apps Script URL & SHARED_SECRET di Cloudflare Secrets:",
-                "// wrangler secret put SHEETS_WEBAPP_URL",
-                "// wrangler secret put SHARED_SECRET",
-                "export default {",
-                "  async fetch(request, env) {",
-                "    const headers = {",
-                "      'Access-Control-Allow-Origin': '*',",
-                "      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',",
-                "      'Access-Control-Allow-Headers': 'Content-Type'",
-                "    };",
-                "    if (request.method === 'OPTIONS') {",
-                "      return new Response(null, { status: 204, headers });",
-                "    }",
-                "    if (request.method === 'GET') {",
-                "      const url = new URL(request.url);",
-                "      const action = url.searchParams.get('action') || 'get_all';",
-                "      const target = env.SHEETS_WEBAPP_URL + '?action=' + encodeURIComponent(action) + '&secret=' + encodeURIComponent(env.SHARED_SECRET);",
-                "      const res = await fetch(target);",
-                "      const body = await res.text();",
-                "      return new Response(body, { status: res.status, headers: { ...headers, 'Content-Type': 'application/json' } });",
-                "    }",
-                "    if (request.method === 'POST') {",
-                "      const data = await request.json();",
-                "      const res = await fetch(env.SHEETS_WEBAPP_URL, {",
-                "        method: 'POST',",
-                "        headers: { 'Content-Type': 'application/json' },",
-                "        body: JSON.stringify({ ...data, secret: env.SHARED_SECRET })",
-                "      });",
-                "      const body = await res.text();",
-                "      return new Response(body, { status: res.status, headers: { ...headers, 'Content-Type': 'application/json' } });",
-                "    }",
-                "    return new Response('Method Not Allowed', { status: 405, headers });",
-                "  }",
-                "};"
-            ];
-            return lines.join('\n');
+            return [
+                '// Kode Worker RuangTeduh yang aman berada di repository GitHub:',
+                '// cabang: ruangteduh-secure-admin',
+                '// file: secure-worker.js',
+                '// Salin seluruh isi file tersebut ke Cloudflare Worker > worker.js.',
+                '// Jangan gunakan template proxy lama karena tidak memiliki perlindungan akses.'
+            ].join('\\n');
         }
 
         function getAppsScriptTemplateCode() {
