@@ -214,8 +214,6 @@ export default {
       return jsonResponse(failure("UPSTREAM_NOT_CONFIGURED", "Alamat Apps Script Development belum dipasang sebagai Secret Cloudflare.", requestId), 503, origin, allowedOrigin);
     }
 
-    const params = new URLSearchParams();
-    let action = "";
     if (request.method === "POST") {
       let body;
       try {
