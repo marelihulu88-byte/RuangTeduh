@@ -226,3 +226,16 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
 .reader-disclaimer { margin:15px auto 0; text-align:center; }
 @media(max-width:760px) { .library-grid { grid-template-columns:1fr; } .reader-book { min-height:360px; } }
 @media(max-width:520px) { .reader-overlay { padding:8px; } .reader-window { max-height:96vh; padding:15px; } .reader-cover { min-height:210px; } .reader-controls { flex-wrap:wrap; justify-content:center; } .reader-bottom { flex-direction:column; } }
+
+
+/* Daily reflection */
+.mood-section { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(220px,.8fr); gap:34px; align-items:stretch; margin:0 0 78px; padding:clamp(24px,5vw,48px); border:1px solid rgba(38,54,74,.12); border-radius:22px; background:linear-gradient(125deg,rgba(217,199,165,.25),rgba(169,154,191,.2)); }
+.mood-copy h2 { max-width:600px; margin:0 0 18px; font:400 clamp(28px,4vw,42px)/1.12 Georgia,serif; letter-spacing:-.03em; }
+.mood-copy blockquote { max-width:610px; margin:0 0 18px; color:#5f6872; font:italic 18px/1.8 Georgia,serif; }
+.mood-reflection { margin:0; color:#8a8178; font-size:11px; line-height:1.7; }
+.mood-side { display:flex; flex-direction:column; justify-content:center; gap:12px; padding:24px; border-radius:16px; background:rgba(255,253,247,.65); }
+.mood-day { color:#9b795f; font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+.mood-side strong { font:400 25px Georgia,serif; }
+.mood-side span:not(.mood-day) { color:#85817a; font-size:11px; }
+.mood-side a { margin-top:8px; color:var(--navy); font-size:11px; text-decoration:none; border-bottom:1px solid var(--gold); padding-bottom:7px; width:fit-content; }
+@media(max-width:680px) { .mood-section { grid-template-columns:1fr; gap:20px; margin-bottom:55px; } }
