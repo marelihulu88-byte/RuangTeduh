@@ -9,9 +9,11 @@
  * Read-only routes:
  *   GET /api/v1/health
  *   GET /api/v1/public/works
- *   GET /api/v1/public/works/:workId
+ *   GET  /api/v1/public/works/:workId
+ *   POST /api/v1/auth/register | /login | /logout
+ *   GET  /api/v1/auth/verify | /api/v1/account/me
  *
- * No D1 binding, production URL, or write route is used here.
+ * No D1 binding or production URL is used here.
  */
 
 function jsonResponse(payload, status, origin, allowedOrigin) {
@@ -32,6 +34,69 @@ function jsonResponse(payload, status, origin, allowedOrigin) {
 
 function failure(code, message, requestId) {
   return { ok: false, error: { code, message }, requestId };
+}
+
+
+async function callAppsScriptPost(base, action, body, requestId) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const target = new URL(base);
+    if (target.protocol !== "https:" || target.hostname !== "script.google.com") {
+      return failure("INVALID_UPSTREAM_URL", "Alamat Apps Script Development tidak valid.", requestId);
+    }
+    const response = await fetch(target.toString(), {
+      method: "POST",
+      redirect: "follow",
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "X-Request-ID": requestId
+      },
+      body: JSON.stringify({ ...body, action }),
+      signal: controller.signal
+    });
+    if (!response.ok) return failure("UPSTREAM_HTTP_ERROR", "Layanan akun Development tidak merespons dengan benar.", requestId);
+    const text = await response.text();
+    if (text.length > 100000) return failure("UPSTREAM_RESPONSE_TOO_LARGE", "Jawaban layanan akun terlalu besar.", requestId);
+    let payload;
+    try { payload = JSON.parse(text); } catch {
+      return failure("UPSTREAM_INVALID_JSON", "Jawaban layanan akun tidak dapat dibaca.", requestId);
+    }
+    if (!payload || typeof payload.ok !== "boolean") {
+      return failure("UPSTREAM_INVALID_ENVELOPE", "Format jawaban layanan akun tidak sesuai.", requestId);
+    }
+    return payload.ok
+      ? { ok: true, data: payload.data, requestId: payload.requestId || requestId }
+      : { ok: false, error: payload.error || { code: "AUTH_FAILED", message: "Permintaan akun gagal." }, requestId: payload.requestId || requestId };
+  } catch (error) {
+    const timedOut = error && error.name === "AbortError";
+    return failure(timedOut ? "UPSTREAM_TIMEOUT" : "UPSTREAM_UNAVAILABLE",
+      timedOut ? "Layanan akun terlalu lama merespons." : "Tidak dapat menghubungi layanan akun Development.", requestId);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function readSessionCookie(request) {
+  const cookie = request.headers.get("Cookie") || "";
+  const match = cookie.match(/(?:^|;\\s*)rt2_session=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+function authJsonResponse(payload, status, origin, allowedOrigin, extraHeaders = {}) {
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Vary": "Origin",
+    ...extraHeaders
+  };
+  if (origin && allowedOrigin && origin === allowedOrigin) {
+    headers["Access-Control-Allow-Origin"] = allowedOrigin;
+    headers["Access-Control-Allow-Credentials"] = "true";
+  }
+  return new Response(JSON.stringify(payload), { status, headers });
 }
 
 function makeRequestId() {
@@ -130,18 +195,54 @@ export default {
         status: 204,
         headers: {
           "Access-Control-Allow-Origin": allowedOrigin,
-          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Accept, Content-Type, X-Requested-With",
           "Access-Control-Max-Age": "600",
           "Vary": "Origin",
         },
       });
     }
-    if (request.method !== "GET") {
-      return jsonResponse(failure("METHOD_NOT_ALLOWED", "Gateway Development hanya menerima GET untuk tahap ini.", requestId), 405, origin, allowedOrigin);
+    if (request.method !== "GET" && request.method !== "POST") {
+      return jsonResponse(failure("METHOD_NOT_ALLOWED", "Metode permintaan tidak diizinkan.", requestId), 405, origin, allowedOrigin);
+    }
+    if (request.method === "POST" && origin !== allowedOrigin) {
+      return jsonResponse(failure("ORIGIN_NOT_ALLOWED", "Permintaan perubahan akun harus berasal dari situs Development.", requestId), 403, origin, allowedOrigin);
     }
     if (!env.APPS_SCRIPT_DEV_URL) {
       return jsonResponse(failure("UPSTREAM_NOT_CONFIGURED", "Alamat Apps Script Development belum dipasang sebagai Secret Cloudflare.", requestId), 503, origin, allowedOrigin);
+    }
+
+    const params = new URLSearchParams();
+    let action = "";
+    if (request.method === "POST") {
+      let body;
+      try {
+        const raw = await request.text();
+        if (raw.length > 12000) return jsonResponse(failure("REQUEST_TOO_LARGE", "Permintaan terlalu besar.", requestId), 413, origin, allowedOrigin);
+        body = raw ? JSON.parse(raw) : {};
+      } catch {
+        return jsonResponse(failure("INVALID_JSON", "Format permintaan tidak valid.", requestId), 400, origin, allowedOrigin);
+      }
+      const routeActions = {
+        "/api/v1/auth/register": "register",
+        "/api/v1/auth/login": "login",
+        "/api/v1/auth/logout": "logout"
+      };
+      action = routeActions[incoming.pathname] || "";
+      if (!action) return jsonResponse(failure("NOT_FOUND", "Rute API Development tidak ditemukan.", requestId), 404, origin, allowedOrigin);
+      if (action === "register") body.verificationOrigin = allowedOrigin;
+      if (action === "logout") body.sessionToken = readSessionCookie(request);
+      const payload = await callAppsScriptPost(env.APPS_SCRIPT_DEV_URL, action, body, requestId);
+      if (!payload.ok) return authJsonResponse(payload, payload.error.code === "RATE_LIMITED" ? 429 : 400, origin, allowedOrigin);
+      const headers = {};
+      if (action === "login" && payload.data && payload.data.sessionToken) {
+        headers["Set-Cookie"] = "rt2_session=" + encodeURIComponent(payload.data.sessionToken) + "; Path=/; Max-Age=604800; Secure; HttpOnly; SameSite=Strict";
+        delete payload.data.sessionToken;
+      }
+      if (action === "logout") {
+        headers["Set-Cookie"] = "rt2_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict";
+      }
+      return authJsonResponse(payload, 200, origin, allowedOrigin, headers);
     }
 
     const params = new URLSearchParams();
@@ -154,6 +255,16 @@ export default {
         const value = incoming.searchParams.get(key);
         if (value !== null) params.set(key, value.slice(0, key === "q" ? 160 : 80));
       }
+    } else if (incoming.pathname === "/api/v1/auth/verify") {
+      action = "verify_email";
+      const token = incoming.searchParams.get("token") || "";
+      if (!token || token.length > 128) return jsonResponse(failure("VALIDATION_ERROR", "Token verifikasi tidak valid.", requestId), 400, origin, allowedOrigin);
+      params.set("token", token);
+    } else if (incoming.pathname === "/api/v1/account/me") {
+      action = "account_me";
+      const token = readSessionCookie(request);
+      if (!token) return authJsonResponse(failure("UNAUTHENTICATED", "Silakan masuk terlebih dahulu.", requestId), 401, origin, allowedOrigin);
+      params.set("sessionToken", token);
     } else if (incoming.pathname.startsWith("/api/v1/public/works/")) {
       action = "public_work";
       const encodedId = incoming.pathname.slice("/api/v1/public/works/".length);
@@ -181,6 +292,9 @@ export default {
 
     const payload = await callAppsScript(target, requestId);
     const status = payload.ok ? 200 : (payload.error.code === "NOT_FOUND" ? 404 : 502);
+    if (action === "account_me") {
+      return authJsonResponse(payload, payload.ok ? 200 : 401, origin, allowedOrigin);
+    }
     return jsonResponse(payload, status, origin, allowedOrigin);
   },
 };
