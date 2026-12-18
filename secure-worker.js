@@ -386,13 +386,14 @@ export default {
       if (request.method === "GET" && action === "get_all") {
         const admin = await currentAdmin(request, env.DB);
         if (!admin) return json({ ok: false, error: "Login Admin diperlukan" }, 401, origin);
-        const [posts, reports, state] = await Promise.all([
+        const [posts, reports, users, state] = await Promise.all([
           env.DB.prepare("SELECT id, user_id, type, title, content, mood, visibility, status, created_at, updated_at FROM posts ORDER BY created_at DESC LIMIT 500").all(),
           env.DB.prepare("SELECT id, reason, status, created_at FROM reports ORDER BY created_at DESC LIMIT 500").all(),
+          env.DB.prepare("SELECT id, username, email, display_name, role, created_at FROM users WHERE role = 'user' ORDER BY created_at DESC LIMIT 500").all(),
           readState(env.DB)
         ]);
         return json({
-          ok: true, users: state.users || [],
+          ok: true, users: (users.results || []).map(user => ({ id: user.id, username: user.username, email: user.email, displayName: user.display_name, role: user.role, provider: "email", createdAt: user.created_at })),
           entries: (posts.results || []).map(row => mapPost(row, (state.entryMeta || {})[row.id] || {})),
           complaints: (reports.results || []).map(mapReport),
           ownerProfile: state.ownerProfile || {},
