@@ -2088,11 +2088,6 @@
         }
 
         async function pullDataFromCloudflare() {
-            const endpoint = String(maintenanceState.cloudflareEndpoint || '').trim();
-            if (!endpoint) {
-                showToast('Isi URL Cloudflare Worker terlebih dahulu untuk memuat data.', 'warning');
-                return;
-            }
             try {
                 const headers = {};
                 const token = getAdminSessionToken();
@@ -2111,6 +2106,22 @@
                 }
                 if (Array.isArray(json.complaints)) {
                     complaints = json.complaints;
+                }
+                if (json.ownerProfile) {
+                    ownerAccount.displayName = json.ownerProfile.displayName || ownerAccount.displayName;
+                    ownerAccount.contactEmail = json.ownerProfile.contactEmail || ownerAccount.contactEmail;
+                    ownerAccount.contactWhatsapp = json.ownerProfile.contactWhatsapp || ownerAccount.contactWhatsapp;
+                }
+                if (json.maintenance) {
+                    maintenanceState.active = !!json.maintenance.active;
+                    maintenanceState.message = json.maintenance.message || maintenanceState.message;
+                    maintenanceState.eta = json.maintenance.eta || '';
+                    applyMaintenanceStateUI();
+                }
+                if (json.audioSettings) {
+                    Object.assign(audioSettings, json.audioSettings);
+                    renderSongPresets();
+                    updateAudioStatusLabels();
                 }
                 syncCounter.pulled += 1;
                 maintenanceState.lastSyncText = 'dimuat ' + formatDateIndo(new Date().toISOString());
@@ -4198,6 +4209,7 @@
                     email: result.user.email || ownerAccount.email,
                     role: 'admin'
                 });
+                await pullDataFromCloudflare();
             } catch (_) {
                 setAdminSessionToken('');
             }
