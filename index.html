@@ -4198,6 +4198,7 @@
             renderEntries();
             updateAudioStatusLabels();
             renderSongPresets();
+            if (audioSettings.mode === 'soundcloud' && audioSettings.customUrl) prepareSoundCloudPlayer(audioSettings.customUrl);
             restoreAdminSession();
             restoreUserSession();
             fetch(SECURE_AUTH_API + '?action=public_entries')
