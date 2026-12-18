@@ -162,6 +162,9 @@ function doGet(e) {
     if (action === "my_drafts") {
       return handleMyDrafts_(params, requestId);
     }
+    if (action === "my_work_status") {
+      return handleMyWorkStatus_(params, requestId);
+    }
     if (action === "owner_moderation_queue") {
       return handleOwnerModerationQueue_(params, requestId);
     }
@@ -835,6 +838,46 @@ function handleMarkNotificationRead_(body, requestId) {
     return authError_("NOTIFICATION_UPDATE_FAILED", "Status notifikasi belum dapat diperbarui.", requestId);
   } finally {
     lock.releaseLock();
+  }
+}
+
+/** Return publication status for every work owned by the authenticated account. */
+function handleMyWorkStatus_(params, requestId) {
+  try {
+    var context = getAuthenticatedUserContext_(params.sessionToken);
+    if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali.", requestId);
+    var posts = context.spreadsheet.getSheetByName("POSTS").getDataRange().getValues();
+    var postIndex = headerMap_(posts[0].map(String));
+    var moderation = context.spreadsheet.getSheetByName("POST_MODERATION").getDataRange().getValues();
+    var modIndex = headerMap_(moderation[0].map(String));
+    var latestNotes = {};
+    for (var m = 1; m < moderation.length; m++) {
+      var postId = String(moderation[m][modIndex.post_id] || "");
+      if (!postId) continue;
+      var stamp = moderation[m][modIndex.created_at] instanceof Date ? moderation[m][modIndex.created_at].getTime() : new Date(moderation[m][modIndex.created_at]).getTime();
+      if (!latestNotes[postId] || stamp >= latestNotes[postId].stamp) {
+        latestNotes[postId] = { stamp: stamp, note: String(moderation[m][modIndex.note] || "") };
+      }
+    }
+    var items = [];
+    for (var i = 1; i < posts.length; i++) {
+      var row = posts[i];
+      if (String(row[postIndex.user_id] || "") !== context.userId) continue;
+      var updated = row[postIndex.updated_at];
+      var id = String(row[postIndex.id] || "");
+      items.push({
+        id: id,
+        title: String(row[postIndex.title] || "Tanpa judul"),
+        status: String(row[postIndex.status] || "draft").toLowerCase(),
+        updatedAt: updated instanceof Date ? updated.toISOString() : String(updated || ""),
+        reviewNote: latestNotes[id] ? latestNotes[id].note : ""
+      });
+    }
+    items.sort(function(a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
+    return jsonResponse_({ ok: true, data: { items: items }, requestId: requestId });
+  } catch (error) {
+    console.error("My work status read failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("WORK_STATUS_READ_FAILED", "Status karya belum dapat dimuat.", requestId);
   }
 }
 
