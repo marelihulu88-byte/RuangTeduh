@@ -225,7 +225,7 @@ export default function App() {
     let active = true;
     getAccountMe().then((remote) => {
       if (!active) return;
-      const nextAccount: DevelopmentAccount = { id: remote.id, email: remote.email, penName: remote.penName, bio: remote.bio, role: "member" };
+      const nextAccount: DevelopmentAccount = { id: remote.id, email: remote.email, penName: remote.penName, bio: remote.bio, role: remote.role === "owner" ? "owner" : "member" };
       setAccount(nextAccount);
       setProfilePenName(nextAccount.penName);
       setProfileBio(nextAccount.bio);
@@ -570,7 +570,7 @@ export default function App() {
         return;
       }
       const result = await loginAccount({ email: authEmail, password: authPassword });
-      const nextAccount: DevelopmentAccount = { id: result.account.id, email: result.account.email, penName: result.account.penName, bio: result.account.bio, role: "member" };
+      const nextAccount: DevelopmentAccount = { id: result.account.id, email: result.account.email, penName: result.account.penName, bio: result.account.bio, role: result.account.role === "owner" ? "owner" : "member" };
       setAccount(nextAccount);
       setProfilePenName(nextAccount.penName);
       setProfileBio(nextAccount.bio);
@@ -1101,13 +1101,13 @@ export default function App() {
       </section>
 
 
-      {adminPortalOpen && (
+      {adminPortalOpen && account?.role === "owner" && (
         <section className="luxury-admin" aria-label="Pratinjau Portal Owner RuangTeduh">
           <div className="luxury-admin-top">
             <div><p className="eyebrow">RUANGTEDUH · OWNER CONSOLE</p><h2>Portal Pengelola.</h2><p>Pratinjau antarmuka Luxury Edition untuk satu akun Owner.</p></div>
             <button type="button" className="account-chip" onClick={() => setAdminPortalOpen(false)}>Tutup portal</button>
           </div>
-          <div className="admin-preview-warning">PRATINJAU DEVELOPMENT — belum dilindungi autentikasi Owner dan belum terhubung ke database.</div>
+          <div className="admin-preview-warning">AKSES OWNER TERVERIFIKASI — tampilan ini masih pratinjau; tindakan moderasi dan pengelolaan belum tersambung ke backend.</div>
           <div className="luxury-admin-layout">
             <nav className="admin-sidebar" aria-label="Menu portal Owner">
               <button type="button" className={adminTab === "overview" ? "active" : ""} onClick={() => setAdminTab("overview")}>Ringkasan</button>
@@ -1129,7 +1129,7 @@ export default function App() {
           </div>
         </section>
       )}
-      <div className="admin-preview-launch"><button type="button" className="account-chip" onClick={() => { setAdminPortalOpen(value => !value); setAdminTab("overview"); }}>{adminPortalOpen ? "Tutup pratinjau Owner" : "Pratinjau Portal Owner"}</button></div>
+      {account?.role === "owner" && <div className="admin-preview-launch"><button type="button" className="account-chip" onClick={() => { setAdminPortalOpen(value => !value); setAdminTab("overview"); }}>{adminPortalOpen ? "Tutup Portal Owner" : "Portal Owner"}</button></div>}
 
       <footer className="footer">
         <span>RuangTeduh 2.0</span>
