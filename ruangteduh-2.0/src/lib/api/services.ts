@@ -197,3 +197,30 @@ export function getPublicWork(workId: string): Promise<PublicWorkDetail> {
   }
   return apiRequest<PublicWorkDetail>(`/api/v1/public/works/${encodeURIComponent(workId)}`);
 }
+
+export interface WriterDraftDto {
+  id: string;
+  title: string;
+  category: string;
+  mood: string;
+  content: string;
+  updatedAt: string;
+}
+
+export function getMyDrafts(): Promise<{ items: WriterDraftDto[] }> {
+  return apiRequest<{ items: WriterDraftDto[] }>("/api/v1/studio/drafts");
+}
+
+export function saveMyDraft(input: { id?: string; title: string; category: string; mood: string; content: string }): Promise<{ draft: WriterDraftDto }> {
+  return apiRequest<{ draft: WriterDraftDto }>("/api/v1/studio/drafts", {
+    method: "POST",
+    body: JSON.stringify(input),
+  }, 25000);
+}
+
+export function deleteMyDraft(id: string): Promise<{ deleted: true; id: string }> {
+  return apiRequest<{ deleted: true; id: string }>("/api/v1/studio/drafts/delete", {
+    method: "POST",
+    body: JSON.stringify({ id }),
+  });
+}
