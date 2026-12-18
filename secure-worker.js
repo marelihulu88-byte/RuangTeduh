@@ -121,11 +121,11 @@ async function writeState(DB, state) {
     "INSERT INTO app_state (id, data, updated_at) VALUES ('main', ?, CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = CURRENT_TIMESTAMP"
   ).bind(JSON.stringify(state)).run();
 }
-function mapPost(row) {
+function mapPost(row, meta = {}) {
   return {
     id: row.id, title: row.title, category: row.type, mood: row.mood || "",
-    visibility: row.visibility || "publik", chapter: row.chapter || "",
-    authorId: row.user_id || "admin-owner", authorName: row.author_name || "Penjaga Payung",
+    visibility: row.visibility || "publik", chapter: meta.chapter || "",
+    authorId: row.user_id || "admin-owner", authorName: meta.authorName || "Penjaga Payung",
     createdAt: row.created_at, mediaData: "", mediaName: "", mediaCaption: "",
     content: row.content || ""
   };
@@ -264,7 +264,7 @@ export default {
           `).bind(id, admin.id, category, title, content, mood, visibility, id).run();
           const state = await readState(env.DB);
           state.entryMeta = state.entryMeta || {};
-          state.entryMeta[id] = { chapter };
+          state.entryMeta[id] = { chapter, authorName: cleanText(payload.authorName, 100) || "Penjaga Payung" };
           await writeState(env.DB, state);
           return json({ ok: true, id }, 200, origin);
         }
@@ -321,10 +321,11 @@ export default {
       }
 
       if (request.method === "GET" && action === "public_entries") {
-        const result = await env.DB.prepare(
-          "SELECT id, user_id, type, title, content, mood, visibility, status, created_at, updated_at FROM posts WHERE status = 'approved' AND visibility = 'publik' ORDER BY created_at DESC LIMIT 200"
-        ).all();
-        return json({ ok: true, entries: (result.results || []).map(mapPost) }, 200, origin);
+        const [result, state] = await Promise.all([
+          env.DB.prepare("SELECT id, user_id, type, title, content, mood, visibility, status, created_at, updated_at FROM posts WHERE status = 'approved' AND visibility = 'publik' ORDER BY created_at DESC LIMIT 200").all(),
+          readState(env.DB)
+        ]);
+        return json({ ok: true, entries: (result.results || []).map(row => mapPost(row, (state.entryMeta || {})[row.id] || {})) }, 200, origin);
       }
 
       if (request.method === "GET" && action === "get_all") {
@@ -337,7 +338,7 @@ export default {
         ]);
         return json({
           ok: true, users: state.users || [],
-          entries: (posts.results || []).map(mapPost),
+          entries: (posts.results || []).map(row => mapPost(row, (state.entryMeta || {})[row.id] || {})),
           complaints: (reports.results || []).map(mapReport),
           ownerProfile: state.ownerProfile || {},
           maintenance: state.maintenance || {},
