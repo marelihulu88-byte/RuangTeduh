@@ -232,6 +232,18 @@ export interface WriterDraftDto {
   updatedAt: string;
 }
 
+export interface WriterWorkStatusDto {
+  id: string;
+  title: string;
+  status: string;
+  updatedAt: string;
+  reviewNote: string;
+}
+
+export function getMyWorkStatuses(): Promise<{ items: WriterWorkStatusDto[] }> {
+  return apiRequest<{ items: WriterWorkStatusDto[] }>("/api/v1/studio/work-status");
+}
+
 export function getMyDrafts(): Promise<{ items: WriterDraftDto[] }> {
   return apiRequest<{ items: WriterDraftDto[] }>("/api/v1/studio/drafts");
 }
