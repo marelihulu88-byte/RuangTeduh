@@ -504,14 +504,22 @@ function handleRegister_(body, requestId) {
       }),
       now
     ]);
+    var verificationRow = settings.getLastRow();
+    var userRowNumber = users.getLastRow();
 
+    try {
     MailApp.sendEmail({
       to: email,
       subject: "Verifikasi akun RuangTeduh",
       body: "Halo " + penName + ",\n\nUntuk mengaktifkan akun RuangTeduh, buka tautan berikut dalam 30 menit:\n\n" +
-        origin + "/?verify_email=" + encodeURIComponent(token) +
+        origin + "/api/v1/auth/verify?token=" + encodeURIComponent(token) +
         "\n\nJika kamu tidak membuat akun ini, abaikan email ini.\n\nRuangTeduh"
     });
+    } catch (mailError) {
+      settings.deleteRow(verificationRow);
+      users.deleteRow(userRowNumber);
+      throw new Error("Email verifikasi tidak dapat dikirim. Periksa izin pengiriman email dan kuota Apps Script.");
+    }
 
     return jsonResponse_({
       ok: true,
