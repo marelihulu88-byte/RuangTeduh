@@ -661,6 +661,7 @@ function handleLogin_(body, requestId) {
         id: String(userRow[ix.id]),
         email: email,
         penName: String(userRow[ix.display_name] || ""),
+        role: String(userRow[ix.role] || "member").toLowerCase(),
         bio: "",
         avatarUrl: null
       }
@@ -712,6 +713,7 @@ function handleAccountMe_(params, requestId) {
           id: userId,
           email: String(users[j][ix.email]),
           penName: String(users[j][ix.display_name] || ""),
+          role: String(users[j][ix.role] || "member").toLowerCase(),
           bio: "",
           avatarUrl: null
         },
@@ -754,7 +756,8 @@ function getAuthenticatedUserContext_(token) {
         spreadsheet: ss,
         userId: userId,
         email: String(userRows[j][userIndex.email] || ""),
-        penName: String(userRows[j][userIndex.display_name] || "")
+        penName: String(userRows[j][userIndex.display_name] || ""),
+        role: String(userRows[j][userIndex.role] || "member").toLowerCase()
       };
     }
   }
