@@ -650,7 +650,7 @@ export default function App() {
     setOwnerDecisionBusy(id);
     setAdminMessage("");
     try {
-      const result = await decideOwnerModeration({ id, decision });
+      await decideOwnerModeration({ id, decision });
       setOwnerQueue((current) => current.filter((item) => item.id !== id));
       setAdminMessage(decision === "approve"
         ? "Karya disetujui dan diterbitkan. Perubahan tersimpan di Spreadsheet Development."
