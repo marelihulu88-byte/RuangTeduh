@@ -619,7 +619,7 @@ export default function App() {
         mood,
         content: body.trim(),
       });
-      const submitted = await submitMyDraft(saved.draft.id);
+      await submitMyDraft(saved.draft.id);
       setActiveDraftId(null);
       setDrafts((current) => current.filter((draft) => draft.id !== saved.draft.id));
       setSaveMessage("Tulisan berhasil diajukan dan tersimpan di antrean pemeriksaan Admin.");
