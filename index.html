@@ -2763,37 +2763,12 @@
         }
 
         async function startOtpVerification(context) {
-            const code = generateSixDigitOtp();
-            pendingOtpContext = {
-                purpose: context.purpose,
-                userData: context.userData,
-                code: code,
-                expiresAt: Date.now() + 5 * 60 * 1000
-            };
-
-            const targetEmailEl = byId('otpTargetEmail');
             const demoNoticeEl = byId('otpDemoNotice');
-            const otpInput = byId('otpCodeInput');
-            if (targetEmailEl) targetEmailEl.textContent = context.userData.email;
-            if (otpInput) otpInput.value = '';
-
-            const sent = await sendToCloudflare('send_otp', {
-                email: context.userData.email,
-                otp: code,
-                purpose: context.purpose
-            });
-
             if (demoNoticeEl) {
-                if (sent.ok) {
-                    demoNoticeEl.classList.add('hidden');
-                    demoNoticeEl.textContent = '';
-                } else {
-                    demoNoticeEl.classList.remove('hidden');
-                    demoNoticeEl.textContent = 'Mode Pratinjau Lokal (Worker belum terhubung). Kode simulasi izin email Anda: ' + code;
-                }
+                demoNoticeEl.classList.remove('hidden');
+                demoNoticeEl.textContent = 'Verifikasi email dengan kode belum diaktifkan. Demi keamanan, kode tidak dibuat atau ditampilkan di browser. Silakan gunakan tombol Masuk dengan Google.';
             }
-
-            setAuthView('otp');
+            showToast('Login email dan OTP belum tersedia. Gunakan Masuk dengan Google untuk autentikasi aman.', 'warning');
         }
 
         function finishUserSignIn(userRecord, welcomeMsg) {
