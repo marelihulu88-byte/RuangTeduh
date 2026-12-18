@@ -815,6 +815,13 @@
 
     <!-- Pemutar Audio Kustom (Diatur Khusus Admin / Owner) -->
     <audio id="customAudioPlayer" loop preload="none" class="hidden"></audio>
+    <div id="soundcloudPlayerWrap" class="hidden fixed bottom-16 left-3 z-30 w-[min(340px,calc(100vw-5rem))] overflow-hidden rounded-2xl border border-lamp-400/30 bg-night-950/95 shadow-2xl backdrop-blur-md">
+        <div class="flex items-center justify-between gap-2 px-3 py-2">
+            <span class="text-[11px] font-semibold text-lamp-200">Musik RuangTeduh · SoundCloud</span>
+            <span class="text-[10px] text-slate-400">Pemutar resmi</span>
+        </div>
+        <iframe id="soundcloudPlayerFrame" title="Pemutar musik SoundCloud RuangTeduh" width="100%" height="100" scrolling="no" frameborder="0" allow="autoplay" loading="lazy"></iframe>
+    </div>
 
     <!-- Tombol Mengambang Ikon Customer Service Wanita (Pojok Kanan Bawah, tanpa teks) -->
     <button id="openComplaintBtn" type="button" aria-label="Layanan Pengguna dan Hubungi Pemilik" title="Layanan &amp; Hubungi Pemilik Website"
@@ -1217,9 +1224,9 @@
                 </div>
 
                 <div class="pt-3 border-t border-slate-500/15 space-y-2.5">
-                    <label for="adminAudioUrlInput" class="block text-xs font-medium text-slate-300">3. Atau Gunakan Tautan Langsung File Audio (HTTPS)</label>
+                    <label for="adminAudioUrlInput" class="block text-xs font-medium text-slate-300">3. Tautan Lagu SoundCloud atau File Audio HTTPS</label>
                     <div class="flex flex-col sm:flex-row gap-2">
-                        <input id="adminAudioUrlInput" type="url" placeholder="https://contoh-cdn.com/lagu-malam.mp3"
+                        <input id="adminAudioUrlInput" type="url" placeholder="https://soundcloud.com/nama-artis/judul-lagu"
                                class="flex-1 px-3.5 py-2 rounded-xl bg-night-950/80 border border-slate-500/25 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
                         <button type="button" id="applyAudioUrlBtn" class="px-4 py-2 rounded-xl bg-lamp-400/20 hover:bg-lamp-400/35 border border-lamp-400/40 text-lamp-200 text-xs font-medium transition-colors">
                             Pasang Lagu
@@ -1770,10 +1777,10 @@
 
         // Status audio yang hanya dapat diubah oleh Admin
         const audioSettings = {
-            mode: 'preset',
+            mode: 'soundcloud',
             presetId: 'rintik-malam',
-            customUrl: '',
-            customName: '',
+            customUrl: 'https://soundcloud.com/onionymus/james-arthur-train-wreck',
+            customName: 'James Arthur – Train Wreck',
             mixRain: true,
             volume: 0.45
         };
@@ -2151,6 +2158,7 @@
                     Object.assign(audioSettings, json.audioSettings);
                     renderSongPresets();
                     updateAudioStatusLabels();
+                    if (audioSettings.mode === 'soundcloud' && audioSettings.customUrl) prepareSoundCloudPlayer(audioSettings.customUrl);
                 }
                 syncCounter.pulled += 1;
                 maintenanceState.lastSyncText = 'dimuat ' + formatDateIndo(new Date().toISOString());
@@ -2468,6 +2476,7 @@
             if (player) {
                 player.volume = vol;
             }
+            if (soundcloudWidgetReady && soundcloudWidget) soundcloudWidget.setVolume(Math.round(vol * 100));
             if (toneInitialized && pianoGain) {
                 const targetPiano = (isAudioPlaying && audioSettings.mode === 'preset') ? vol * 0.65 : 0;
                 pianoGain.gain.rampTo(targetPiano, 0.25);
@@ -2475,12 +2484,73 @@
             syncAudioRainLevel();
         }
 
+        let soundcloudWidget = null;
+        let soundcloudWidgetReady = false;
+        let soundcloudWidgetUrl = '';
+
+        function isSoundCloudUrl(url) {
+            try { return new URL(url).hostname.toLowerCase().includes('soundcloud.com'); }
+            catch (e) { return false; }
+        }
+
+        function prepareSoundCloudPlayer(url) {
+            const wrap = byId('soundcloudPlayerWrap');
+            const frame = byId('soundcloudPlayerFrame');
+            if (!wrap || !frame || !isSoundCloudUrl(url)) return false;
+            const embedUrl = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(url.split('?')[0]) + '&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false&color=%23d6ad62';
+            wrap.classList.remove('hidden');
+            if (soundcloudWidgetUrl !== embedUrl) {
+                soundcloudWidgetUrl = embedUrl;
+                soundcloudWidgetReady = false;
+                soundcloudWidget = null;
+                frame.src = embedUrl;
+                const initWidget = () => {
+                    if (!window.SC || !window.SC.Widget || !frame.contentWindow) return;
+                    soundcloudWidget = window.SC.Widget(frame);
+                    soundcloudWidget.bind(window.SC.Widget.Events.READY, () => {
+                        soundcloudWidgetReady = true;
+                        soundcloudWidget.setVolume(Math.round(Math.max(0, Math.min(1, Number(audioSettings.volume))) * 100));
+                    });
+                };
+                if (window.SC && window.SC.Widget) {
+                    setTimeout(initWidget, 300);
+                } else if (!document.getElementById('soundcloud-widget-sdk')) {
+                    const sdk = document.createElement('script');
+                    sdk.id = 'soundcloud-widget-sdk';
+                    sdk.src = 'https://w.soundcloud.com/player/api.js';
+                    sdk.onload = () => setTimeout(initWidget, 300);
+                    document.head.appendChild(sdk);
+                } else {
+                    const waitSdk = setInterval(() => {
+                        if (window.SC && window.SC.Widget) { clearInterval(waitSdk); initWidget(); }
+                    }, 250);
+                    setTimeout(() => clearInterval(waitSdk), 10000);
+                }
+            }
+            return true;
+        }
+
+        function playSoundCloud() {
+            if (!prepareSoundCloudPlayer(audioSettings.customUrl)) return false;
+            const tryPlay = () => {
+                if (soundcloudWidgetReady && soundcloudWidget) {
+                    soundcloudWidget.setVolume(Math.round(Math.max(0, Math.min(1, Number(audioSettings.volume))) * 100));
+                    soundcloudWidget.play();
+                }
+            };
+            tryPlay();
+            setTimeout(tryPlay, 800);
+            return true;
+        }
+
         async function startAudio() {
             const okTone = initToneAudio();
             const player = byId('customAudioPlayer');
             isAudioPlaying = true;
 
-            if (audioSettings.mode === 'custom' && audioSettings.customUrl && player) {
+            if (audioSettings.mode === 'soundcloud' && audioSettings.customUrl) {
+                playSoundCloud();
+            } else if (audioSettings.mode === 'custom' && audioSettings.customUrl && player) {
                 const safeSrc = safeAudioUrl(audioSettings.customUrl);
                 if (safeSrc) {
                     if (player.getAttribute('data-loaded-src') !== safeSrc) {
@@ -2525,6 +2595,7 @@
             if (player) {
                 player.pause();
             }
+            if (soundcloudWidgetReady && soundcloudWidget) soundcloudWidget.pause();
             if (toneInitialized) {
                 try {
                     if (pianoLoop) pianoLoop.stop();
@@ -2549,7 +2620,7 @@
         function updateAudioStatusLabels() {
             const activeLabel = byId('activeSongLabel');
             if (activeLabel) {
-                if (audioSettings.mode === 'custom' && audioSettings.customName) {
+                if ((audioSettings.mode === 'custom' || audioSettings.mode === 'soundcloud') && audioSettings.customName) {
                     activeLabel.textContent = audioSettings.customName + ' (Audio Kustom Admin)';
                 } else {
                     const p = getActivePreset();
@@ -3730,6 +3801,9 @@
                 if (!isAdmin()) return;
                 audioSettings.mode = 'preset';
                 audioSettings.presetId = 'rintik-malam';
+                const scWrap = byId('soundcloudPlayerWrap');
+                if (scWrap) scWrap.classList.add('hidden');
+                if (soundcloudWidgetReady && soundcloudWidget) soundcloudWidget.pause();
                 const player = byId('customAudioPlayer');
                 if (player) player.pause();
                 renderSongPresets();
@@ -3746,12 +3820,23 @@
                 if (!isAdmin()) return;
                 const rawUrl = String((byId('adminAudioUrlInput') && byId('adminAudioUrlInput').value) || '').trim();
                 if (!rawUrl.startsWith('https://')) {
-                    showToast('Masukkan tautan audio HTTPS yang valid.', 'warning');
+                    showToast('Masukkan tautan HTTPS SoundCloud atau file audio.', 'warning');
                     return;
                 }
-                const shortName = rawUrl.split('/').pop().split('?')[0] || 'Audio Eksternal HTTPS';
-                applyCustomAudioSource(rawUrl, shortName);
-                persistAudioSettings();
+                if (isSoundCloudUrl(rawUrl)) {
+                    audioSettings.mode = 'soundcloud';
+                    audioSettings.customUrl = rawUrl.split('?')[0];
+                    audioSettings.customName = 'Lagu SoundCloud';
+                    prepareSoundCloudPlayer(audioSettings.customUrl);
+                    updateAudioStatusLabels();
+                    persistAudioSettings();
+                    if (isAudioPlaying) playSoundCloud();
+                    showToast('Tautan SoundCloud dipasang. Tekan tombol Suara untuk memutar.', 'success');
+                } else {
+                    const shortName = rawUrl.split('/').pop().split('?')[0] || 'Audio Eksternal HTTPS';
+                    applyCustomAudioSource(rawUrl, shortName);
+                    persistAudioSettings();
+                }
             });
 
             on('mixRainWithCustomAudio', 'change', (e) => {
