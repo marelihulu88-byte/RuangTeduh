@@ -298,3 +298,37 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
 .notification-read { border:0; background:transparent; color:#a87556; font-size:9px; cursor:pointer; white-space:nowrap; }
 .notification-panel > .studio-disclaimer { margin:18px 0 0; }
 @media(max-width:640px) { .member-dashboard { padding:17px; } .member-dashboard-heading { align-items:flex-start; flex-direction:column; } .member-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .notification-panel { padding:15px; } .notification-heading { align-items:flex-start; } .notification-item { flex-wrap:wrap; } .notification-read { margin-left:44px; } }
+
+
+/* Ruang Hening and original ambient sound console */
+.audio-sanctuary { display:grid; grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr); gap:34px; align-items:start; padding:56px 0 78px; border-top:1px solid rgba(38,54,74,.12); }
+.audio-intro h2 { margin:0 0 15px; color:var(--navy); font:400 clamp(30px,4vw,43px)/1.12 Georgia,serif; letter-spacing:-.035em; }
+.audio-intro > p:last-child { max-width:330px; color:#68717b; font:15px/1.7 Georgia,serif; }
+.audio-console { padding:22px; border:1px solid rgba(38,54,74,.12); border-radius:18px; background:linear-gradient(145deg,rgba(255,253,247,.96),rgba(229,222,211,.52)); }
+.audio-mode-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.audio-mode-card { display:grid; gap:6px; min-height:76px; padding:13px; text-align:left; border:1px solid rgba(38,54,74,.12); border-radius:12px; background:rgba(255,255,255,.58); color:var(--navy); cursor:pointer; }
+.audio-mode-card strong { font:16px Georgia,serif; }
+.audio-mode-card span { color:#8b857c; font-size:10px; }
+.audio-mode-card.active { border-color:#b78a68; background:rgba(217,199,165,.25); box-shadow:inset 0 0 0 1px rgba(183,138,104,.2); }
+.audio-mix-controls { display:grid; gap:15px; margin:22px 0; }
+.audio-volume { display:grid; grid-template-columns:100px minmax(60px,1fr) 42px; align-items:center; gap:12px; color:#68717b; font-size:11px; }
+.audio-volume input { width:100%; accent-color:#a87556; }
+.audio-volume output { text-align:right; color:var(--navy); font-variant-numeric:tabular-nums; }
+.audio-actions { display:flex; flex-wrap:wrap; align-items:center; gap:9px; }
+.audio-play { min-width:145px; }
+.quiet-mode-button,.audio-stop { padding:11px 15px; border:1px solid #d9c7a5; border-radius:99px; background:transparent; color:var(--navy); font-size:11px; cursor:pointer; }
+.quiet-mode-button.active { background:var(--navy); color:#fffaf2; border-color:var(--navy); }
+.audio-stop { border-color:rgba(38,54,74,.14); color:#8a6c58; }
+.audio-status { margin:14px 0 0; color:#69737c; font-size:10px; line-height:1.5; }
+.audio-legal-note { margin:8px 0 0; color:#9a9187; font-size:9px; line-height:1.55; }
+.app-shell[data-quiet="true"] > :not(.reader-overlay) { display:none !important; }
+.app-shell[data-quiet="true"] { width:100%; max-width:none; min-height:100vh; background:#e9dfd0; }
+.app-shell[data-quiet="true"] .reader-overlay { position:fixed; inset:0; z-index:1000; padding:0; background:#e9dfd0; }
+.app-shell[data-quiet="true"] .reader-window { width:100%; min-height:100vh; max-height:100vh; border:0; border-radius:0; box-shadow:none; background:#e9dfd0; }
+.app-shell[data-quiet="true"] .reader-cover,.app-shell[data-quiet="true"] .reader-book-meta,.app-shell[data-quiet="true"] .reader-disclaimer { display:none; }
+.app-shell[data-quiet="true"] .reader-book { flex:1; max-width:820px; margin:24px auto; background:#f8f2e7; box-shadow:0 10px 45px rgba(38,54,74,.08); }
+.app-shell[data-quiet="true"] .reader-page { padding:clamp(30px,8vw,90px); line-height:2; }
+.app-shell[data-quiet="true"] .reader-toolbar { max-width:900px; margin:0 auto; }
+.app-shell[data-quiet="true"] .reader-controls,.app-shell[data-quiet="true"] .reader-bottom { max-width:900px; margin-left:auto; margin-right:auto; }
+@media(max-width:760px) { .audio-sanctuary { grid-template-columns:1fr; gap:12px; padding:42px 0 58px; } .audio-intro > p:last-child { max-width:520px; } }
+@media(max-width:420px) { .audio-console { padding:14px; } .audio-volume { grid-template-columns:82px minmax(50px,1fr) 36px; gap:8px; } .audio-actions { align-items:stretch; } .audio-actions button { flex:1 1 auto; } }
