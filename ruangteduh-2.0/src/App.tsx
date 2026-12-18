@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
 import { loginDevelopmentAccount, registerDevelopmentAccount, type DevelopmentAccount } from "./data/mockAuth";
 
@@ -30,6 +30,35 @@ const FOLLOWS_KEY = "ruangteduh-2-dev-follows";
 const RATINGS_KEY = "ruangteduh-2-dev-ratings";
 const REPORTS_KEY = "ruangteduh-2-dev-reports";
 const NOTIFICATIONS_KEY = "ruangteduh-2-dev-notifications";
+const AUDIO_PREFS_KEY = "ruangteduh-2-dev-audio-preferences";
+type AudioMode = "soft-piano" | "rain-window" | "forest-rain" | "midnight-calm";
+type AmbientEngine = { context: AudioContext; musicGain: GainNode; natureGain: GainNode; stop: () => void };
+function createAmbientEngine(mode: AudioMode, musicVolume: number, natureVolume: number): AmbientEngine {
+  const context = new window.AudioContext();
+  const master = context.createGain(); master.gain.value = 0.72; master.connect(context.destination);
+  const musicGain = context.createGain(); musicGain.gain.value = musicVolume; musicGain.connect(master);
+  const natureGain = context.createGain(); natureGain.gain.value = natureVolume; natureGain.connect(master);
+  const oscillators: OscillatorNode[] = [];
+  let noiseSource: AudioBufferSourceNode | null = null;
+  if (mode !== "soft-piano") {
+    const length = context.sampleRate * 3;
+    const buffer = context.createBuffer(1, length, context.sampleRate);
+    const channel = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) channel[i] = (Math.random() * 2 - 1) * 0.32;
+    noiseSource = context.createBufferSource(); noiseSource.buffer = buffer; noiseSource.loop = true;
+    const filter = context.createBiquadFilter(); filter.type = mode === "forest-rain" ? "bandpass" : "lowpass";
+    filter.frequency.value = mode === "forest-rain" ? 1250 : mode === "rain-window" ? 850 : 360; filter.Q.value = 0.55;
+    noiseSource.connect(filter); filter.connect(natureGain); noiseSource.start();
+  }
+  const notes = mode === "soft-piano" ? [261.63,329.63,392,493.88] : mode === "midnight-calm" ? [130.81,196,261.63] : mode === "forest-rain" ? [196,246.94,293.66] : [174.61,220,261.63];
+  notes.forEach((frequency,index) => {
+    const oscillator=context.createOscillator(), envelope=context.createGain();
+    oscillator.type=mode==="soft-piano"?"triangle":"sine"; oscillator.frequency.value=frequency;
+    envelope.gain.value=(mode==="soft-piano"?0.018:0.012)/(index+1);
+    oscillator.connect(envelope); envelope.connect(musicGain); oscillator.start(); oscillators.push(oscillator);
+  });
+  return { context,musicGain,natureGain,stop:()=>{ oscillators.forEach(o=>{try{o.stop();}catch{/* stopped */}}); try{noiseSource?.stop();}catch{/* stopped */} void context.close(); } };
+}
 
 type CommunityComment = { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; reported?: boolean };
 type CommunityReport = { id: string; commentId: string; reporterId: string; reason: string; createdAt: string };
@@ -143,6 +172,16 @@ export default function App() {
   const [communityMessage, setCommunityMessage] = useState("");
   const [notifications, setNotifications] = useState<MemberNotification[]>(() => readLocalArray<MemberNotification>(NOTIFICATIONS_KEY));
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [quietMode, setQuietMode] = useState(false);
+  const [audioMode, setAudioMode] = useState<AudioMode>(() => {
+    if (!import.meta.env.DEV || typeof window === "undefined") return "soft-piano";
+    try { const value = JSON.parse(window.localStorage.getItem(AUDIO_PREFS_KEY) || "{}") as { mode?: AudioMode }; return ["soft-piano","rain-window","forest-rain","midnight-calm"].includes(value.mode ?? "") ? value.mode! : "soft-piano"; } catch { return "soft-piano"; }
+  });
+  const [musicVolume, setMusicVolume] = useState(0.25);
+  const [natureVolume, setNatureVolume] = useState(0.35);
+  const [audioPlaying, setAudioPlaying] = useState(false);
+  const [audioMessage, setAudioMessage] = useState("Suara dibuat langsung di perangkat; tidak ada lagu berhak cipta yang diputar.");
+  const audioEngineRef = useRef<AmbientEngine | null>(null);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authOpen, setAuthOpen] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
@@ -175,6 +214,25 @@ export default function App() {
       window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ atmosphere: selectedAtmosphere, fontSize: readerFontSize }));
     } catch { /* development-only preferences */ }
   }, [selectedAtmosphere, readerFontSize]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    try { window.localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify({ mode: audioMode, musicVolume, natureVolume })); } catch { /* local only */ }
+  }, [audioMode, musicVolume, natureVolume]);
+
+  useEffect(() => () => { audioEngineRef.current?.stop(); }, []);
+  const stopAmbientAudio = () => { audioEngineRef.current?.stop(); audioEngineRef.current = null; setAudioPlaying(false); };
+  const toggleAmbientAudio = async () => {
+    if (audioEngineRef.current) { stopAmbientAudio(); return; }
+    try { const engine=createAmbientEngine(audioMode,musicVolume,natureVolume); audioEngineRef.current=engine; await engine.context.resume(); setAudioPlaying(true); setAudioMessage("Suasana audio aktif. Tekan jeda kapan saja."); }
+    catch { audioEngineRef.current?.stop(); audioEngineRef.current=null; setAudioPlaying(false); setAudioMessage("Audio tidak tersedia di browser ini. Coba browser terbaru dan tekan Putar lagi."); }
+  };
+  useEffect(() => {
+    if (!audioEngineRef.current) return;
+    audioEngineRef.current.musicGain.gain.setTargetAtTime(musicVolume,audioEngineRef.current.context.currentTime,0.15);
+    audioEngineRef.current.natureGain.gain.setTargetAtTime(natureVolume,audioEngineRef.current.context.currentTime,0.15);
+  }, [musicVolume,natureVolume]);
+  useEffect(() => { if (audioEngineRef.current) stopAmbientAudio(); }, [audioMode]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -436,7 +494,7 @@ export default function App() {
   };
 
   return (
-    <main className="app-shell" data-atmosphere={selectedAtmosphere.toLowerCase().replaceAll(" ", "-")}>
+    <main className="app-shell" data-atmosphere={selectedAtmosphere.toLowerCase().replaceAll(" ", "-")} data-quiet={quietMode}>
       <header className="topbar">
         <a className="brand" href="/" aria-label="RuangTeduh beranda">
           <span className="brand-mark">rt</span>
@@ -551,6 +609,21 @@ export default function App() {
               <p>{item.note}</p>
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="audio-sanctuary" aria-labelledby="audio-title">
+        <div className="audio-intro"><p className="eyebrow">RUANG HENING · AUDIO EXPERIENCE</p><h2 id="audio-title">Temukan tenangmu sendiri.</h2><p>Suasana suara sintetis orisinal yang dibuat langsung di browser. Putar hanya saat kamu menekan tombol.</p></div>
+        <div className="audio-console">
+          <div className="audio-mode-grid">
+            {([{id:"soft-piano",title:"Soft Piano",detail:"Nada lembut orisinal"},{id:"rain-window",title:"Rain on Window",detail:"Rintik hujan sintetis"},{id:"forest-rain",title:"Forest Rain",detail:"Suasana alam sintetis"},{id:"midnight-calm",title:"Midnight Calm",detail:"Dengung malam tenang"}] as {id:AudioMode;title:string;detail:string}[]).map(item=><button type="button" key={item.id} className={`audio-mode-card ${audioMode===item.id?"active":""}`} aria-pressed={audioMode===item.id} onClick={()=>setAudioMode(item.id)}><strong>{item.title}</strong><span>{item.detail}</span></button>)}
+          </div>
+          <div className="audio-mix-controls">
+            <label className="audio-volume"><span>Volume nada</span><input type="range" min="0" max="0.7" step="0.01" value={musicVolume} onChange={event=>setMusicVolume(Number(event.target.value))}/><output>{Math.round(musicVolume/0.7*100)}%</output></label>
+            <label className="audio-volume"><span>Volume alam</span><input type="range" min="0" max="0.7" step="0.01" value={natureVolume} onChange={event=>setNatureVolume(Number(event.target.value))}/><output>{Math.round(natureVolume/0.7*100)}%</output></label>
+          </div>
+          <div className="audio-actions"><button type="button" className="primary-button audio-play" onClick={()=>void toggleAmbientAudio()}>{audioPlaying?"Ⅱ Jeda suasana":"▶ Putar suasana"}</button><button type="button" className={`quiet-mode-button ${quietMode?"active":""}`} onClick={()=>setQuietMode(value=>!value)}>{quietMode?"Keluar Ruang Hening":"Masuk Ruang Hening"}</button>{audioPlaying&&<button type="button" className="audio-stop" onClick={stopAmbientAudio}>Matikan audio</button>}</div>
+          <p className="audio-status" role="status">{audioMessage}</p><p className="audio-legal-note">Ini bukan rekaman “Golden Hour” milik JVKE. Untuk memakai lagu atau aransemen tersebut diperlukan lisensi/izin. Audio di sini adalah bunyi sintetis orisinal.</p>
         </div>
       </section>
 
@@ -695,7 +768,7 @@ export default function App() {
               <button type="button" className="reader-control" disabled={readingPage >= readerPages.length - 1} onClick={() => updateReadingPage(readingPage + 1)}>Berikutnya →</button>
             </div>
             <div className="reader-bottom">
-              <button type="button" className="reader-control" onClick={toggleBookmark}>{bookmarks.some((item) => item.workId === readingWork.id && item.page === readingPage) ? "Hapus penanda" : "Tandai halaman"}</button>
+              <button type="button" className="reader-control" onClick={()=>setQuietMode(value=>!value)}>{quietMode?"Keluar Ruang Hening":"Ruang Hening"}</button>\n              <button type="button" className="reader-control" onClick={toggleBookmark}>{bookmarks.some((item) => item.workId === readingWork.id && item.page === readingPage) ? "Hapus penanda" : "Tandai halaman"}</button>
               <span>Posisi bacaan disimpan otomatis di perangkat ini.</span>
             </div>
             <p className="reader-disclaimer">Pratinjau reader Development. Penomoran halaman dihitung otomatis dari naskah contoh.</p>
