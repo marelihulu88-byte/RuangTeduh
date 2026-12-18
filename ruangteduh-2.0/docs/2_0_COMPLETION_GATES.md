@@ -4,6 +4,7 @@ This checklist separates completed frontend prototypes from work that must be ve
 
 ## Development frontend milestones
 - [x] Core responsive application shell and four atmosphere themes.
+- [x] Reader pagination utility has automated edge-case unit tests in CI.
 - [x] Local Writer Studio with autosaved drafts.
 - [x] Mock member registration/login and public pen-name profile.
 - [x] Local moderation preview for work submissions.
@@ -28,7 +29,7 @@ This checklist separates completed frontend prototypes from work that must be ve
 - [ ] Implement Owner-only portal access; no public Owner/Admin registration.
 - [ ] Implement persistent CMS, Mood of the Day archive, audio license registry, maintenance mode, and announcements.
 - [ ] Implement audit logs, safe logging, backups, restore drills, and retention rules.
-- [ ] Add automated unit, integration, security, accessibility, and cross-browser tests.
+- [ ] Expand automated coverage to integration, security, accessibility, and cross-browser tests; current unit coverage is limited to reader pagination.
 - [ ] Run synthetic-data migration rehearsal and reconcile counts/IDs/ownership/status.
 - [ ] Obtain explicit approval for production migration and cutover; keep production untouched until then.
 
