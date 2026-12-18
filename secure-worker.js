@@ -261,12 +261,12 @@ export default {
         if (postAction === "admin_setup") {
           const rate = await authRateLimit(env.DB, request, "admin_setup", ADMIN_USERNAME);
           if (rate.blocked) return json({ ok: false, error: "Terlalu banyak percobaan setup. Coba lagi sekitar 15 menit." }, 429, origin);
-          if (!env.ADMIN_SETUP_KEY) return json({ ok: false, error: "ADMIN_SETUP_KEY belum dipasang di Cloudflare" }, 503, origin);
           const existing = await getAdmin(env.DB);
           if (existing) return json({ ok: false, error: "Admin sudah dibuat. Gunakan login." }, 409, origin);
-          if (payload.setupKey !== env.ADMIN_SETUP_KEY) return json({ ok: false, error: "Kunci setup salah" }, 403, origin);
+          if (!env.ADMIN_INITIAL_PASSWORD) return json({ ok: false, error: "Secret ADMIN_INITIAL_PASSWORD belum dipasang di Cloudflare." }, 503, origin);
           const password = String(payload.password || "");
-          if (password.length < 12) return json({ ok: false, error: "Password minimal 12 karakter" }, 400, origin);
+          if (password.length < 8 || password.length > 128) return json({ ok: false, error: "Kata sandi harus 8 sampai 128 karakter." }, 400, origin);
+          if (password !== env.ADMIN_INITIAL_PASSWORD) return json({ ok: false, error: "Kata sandi tidak cocok dengan pengaturan awal Cloudflare." }, 403, origin);
           const hash = await passwordHash(password);
           const id = "admin-" + toB64Url(randomBytes(12));
           await env.DB.prepare(
@@ -306,8 +306,8 @@ export default {
           if (!record || !(await verifyPassword(currentPassword, record.password_hash))) {
             return json({ ok: false, error: "Kata sandi lama tidak benar." }, 403, origin);
           }
-          if (newPassword.length < 12 || newPassword.length > 128) {
-            return json({ ok: false, error: "Kata sandi baru harus 12 sampai 128 karakter." }, 400, origin);
+          if (newPassword.length < 8 || newPassword.length > 128) {
+            return json({ ok: false, error: "Kata sandi baru harus 8 sampai 128 karakter." }, 400, origin);
           }
           const hash = await passwordHash(newPassword);
           await env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ? AND role = 'admin'").bind(hash, admin.id).run();
