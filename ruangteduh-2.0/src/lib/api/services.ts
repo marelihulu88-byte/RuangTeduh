@@ -60,8 +60,11 @@ export function getMyNotifications(): Promise<{ items: MemberNotificationDto[]; 
   return apiRequest<{ items: MemberNotificationDto[]; pagination: Pagination }>("/api/v1/account/notifications");
 }
 
-export function markMyNotificationRead(notificationId: string): Promise<{ readAt: string }> {
-  return apiRequest<{ readAt: string }>(`/api/v1/account/notifications/${encodeURIComponent(notificationId)}/read`, { method: "POST" });
+export function markMyNotificationRead(notificationId: string): Promise<{ readAt: string; updated?: number }> {
+  return apiRequest<{ readAt: string; updated?: number }>("/api/v1/account/notifications/read", {
+    method: "POST",
+    body: JSON.stringify({ id: notificationId }),
+  });
 }
 
 export function submitWorkRevision(workId: string): Promise<{ revisionId: string; status: "pending" }> {
