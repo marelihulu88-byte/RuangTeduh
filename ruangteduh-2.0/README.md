@@ -22,3 +22,22 @@ This directory contains the isolated RuangTeduh 2.0 application foundation.
 4. Run `npm run build` before proposing a change.
 
 No production integration is configured in this foundation.
+
+
+## Current development preview modules
+- Atmosphere selection: Golden Afternoon, Purple Sunset, Midnight Blue, Rainy Midnight.
+- Writer Studio, local draft autosave, member/profile simulation, and work-review preview.
+- Digital reader with chapter navigation, fullscreen, reading progress, bookmarks, and private collections.
+- Community preview: comments/replies, ratings, follows, reports, and member-owned comment deletion.
+- Member dashboard and browser-local notification center.
+- Ruang Hening and browser-generated ambient sound profiles; playback requires a user gesture.
+- Smart Discovery search and category/atmosphere filters.
+- Luxury Owner Portal preview for publication, community reports, homepage CMS, and Mood of the Day.
+
+## Automated checks
+- Run unit tests with `npm test`.
+- Run TypeScript and Vite production build with `npm run build`.
+- GitHub Actions runs dependency audit, unit tests, and build checks on the isolated development branch.
+
+## Important status
+All current account, moderation, community, notification, library, CMS, and admin behaviors are frontend development simulations. The typed API client and service contracts are prepared but no development API endpoint is configured. Do not deploy this folder to the production domain until the separate Development spreadsheet, Apps Script deployment, API gateway, server-side authorization, backup/restore tests, and explicit production approval are complete.
