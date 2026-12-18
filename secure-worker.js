@@ -9,7 +9,7 @@ function corsHeaders(origin) {
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Vary": "Origin"
   };
 }
@@ -80,7 +80,8 @@ async function getAdmin(DB) {
 }
 
 async function currentAdmin(request, DB) {
-  const token = cookieValue(request, COOKIE_NAME);
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : cookieValue(request, COOKIE_NAME);
   if (!token) return null;
   const tokenHash = await sha256(token);
   const row = await DB.prepare(`
@@ -156,7 +157,7 @@ export default {
             "INSERT INTO users (id, username, email, password_hash, display_name, role, created_at) VALUES (?, ?, ?, ?, ?, 'admin', CURRENT_TIMESTAMP)"
           ).bind(id, ADMIN_USERNAME, "admin@ruangteduh.id", hash, "Penjaga Payung").run();
           const session = await createSession(env.DB, id);
-          return new Response(JSON.stringify({ ok: true, user: { id, username: ADMIN_USERNAME, displayName: "Penjaga Payung", role: "admin" } }), {
+          return new Response(JSON.stringify({ ok: true, token: session.token, user: { id, username: ADMIN_USERNAME, displayName: "Penjaga Payung", role: "admin" } }), {
             status: 200,
             headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin), "Set-Cookie": sessionCookie(session.token, session.maxAge) }
           });
@@ -170,7 +171,7 @@ export default {
             return json({ ok: false, error: "Username atau password salah" }, 401, origin);
           }
           const session = await createSession(env.DB, admin.id);
-          return new Response(JSON.stringify({ ok: true, user: { id: admin.id, username: admin.username, displayName: admin.display_name, role: "admin" } }), {
+          return new Response(JSON.stringify({ ok: true, token: session.token, user: { id: admin.id, username: admin.username, displayName: admin.display_name, role: "admin" } }), {
             status: 200,
             headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin), "Set-Cookie": sessionCookie(session.token, session.maxAge) }
           });
