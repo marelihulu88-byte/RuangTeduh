@@ -10,6 +10,7 @@
     "run_worker_first": true
   },
   "vars": {
-    "DEV_ALLOWED_ORIGIN": "https://ruangteduh-2-dev.marelihulu88.workers.dev"
+    "DEV_ALLOWED_ORIGIN": "https://ruangteduh-2-dev.marelihulu88.workers.dev",
+    "APPS_SCRIPT_DEV_URL": "https://script.google.com/macros/s/AKfycbyGrji7-ARIe5Qp-_F5kNlugado8qCexTTeHJsWe6MNifBjEHgiy1MY8EEcp5DnogiEaw/exec"
   }
 }
