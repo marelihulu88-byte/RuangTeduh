@@ -21,3 +21,5 @@
 - Add durable CMS revisions, preview/publish workflow, rollback, and scheduled announcements.
 - Add moderation reasons, appeal/restore workflow, audit history, and report retention.
 - Add verified backup/restore and health monitoring before enabling production controls.
+
+- Mood of the Day editorial preview: edit quote, reflection question, choose a recommended public work, and keep a browser-local archive of recent entries.
