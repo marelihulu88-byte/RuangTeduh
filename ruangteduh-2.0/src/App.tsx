@@ -24,9 +24,22 @@ const SUBMISSION_KEY = "ruangteduh-2-dev-submissions";
 const FAVORITES_KEY = "ruangteduh-2-dev-favorites";
 const HISTORY_KEY = "ruangteduh-2-dev-reading-history";
 const BOOKMARKS_KEY = "ruangteduh-2-dev-bookmarks";
+const PREFERENCES_KEY = "ruangteduh-2-dev-reading-preferences";
 
 type ReadingRecord = { workId: string; lastPage: number; lastReadAt: string };
 type BookmarkRecord = { workId: string; page: number; createdAt: string };
+
+function readPreferences(): { atmosphere: string; fontSize: number } {
+  if (!import.meta.env.DEV || typeof window === "undefined") return { atmosphere: "Golden Afternoon", fontSize: 18 };
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(PREFERENCES_KEY) || "{}") as { atmosphere?: string; fontSize?: number };
+    const allowed = ["Golden Afternoon", "Purple Sunset", "Midnight Blue", "Rainy Midnight"];
+    return {
+      atmosphere: allowed.includes(parsed.atmosphere ?? "") ? parsed.atmosphere! : "Golden Afternoon",
+      fontSize: typeof parsed.fontSize === "number" && parsed.fontSize >= 15 && parsed.fontSize <= 25 ? parsed.fontSize : 18,
+    };
+  } catch { return { atmosphere: "Golden Afternoon", fontSize: 18 }; }
+}
 
 function readLocalArray<T,>(key: string): T[] {
   if (!import.meta.env.DEV || typeof window === "undefined") return [];
@@ -87,7 +100,7 @@ function readLocalDrafts(): LocalDraft[] {
 }
 
 export default function App() {
-  const [selectedAtmosphere, setSelectedAtmosphere] = useState("Golden Afternoon");
+  const [selectedAtmosphere, setSelectedAtmosphere] = useState(() => readPreferences().atmosphere);
   const [drafts, setDrafts] = useState<LocalDraft[]>(readLocalDrafts);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("Cerita");
@@ -107,7 +120,7 @@ export default function App() {
   const [bookmarks, setBookmarks] = useState<BookmarkRecord[]>(() => readLocalArray<BookmarkRecord>(BOOKMARKS_KEY));
   const [readingWorkId, setReadingWorkId] = useState<string | null>(null);
   const [readingPage, setReadingPage] = useState(0);
-  const [readerFontSize, setReaderFontSize] = useState(18);
+  const [readerFontSize, setReaderFontSize] = useState(() => readPreferences().fontSize);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authOpen, setAuthOpen] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
@@ -137,11 +150,29 @@ export default function App() {
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     try {
+      window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ atmosphere: selectedAtmosphere, fontSize: readerFontSize }));
+    } catch { /* development-only preferences */ }
+  }, [selectedAtmosphere, readerFontSize]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    try {
       window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoriteIds));
       window.localStorage.setItem(HISTORY_KEY, JSON.stringify(readingHistory));
       window.localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
     } catch { /* development-only reading data */ }
   }, [favoriteIds, readingHistory, bookmarks]);
+
+  useEffect(() => {
+    if (!readingWorkId) return;
+    const handleReaderKeys = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setReadingWorkId(null);
+      if (event.key === "ArrowRight") updateReadingPage(readingPage + 1);
+      if (event.key === "ArrowLeft") updateReadingPage(readingPage - 1);
+    };
+    window.addEventListener("keydown", handleReaderKeys);
+    return () => window.removeEventListener("keydown", handleReaderKeys);
+  }, [readingWorkId, readingPage, readerPages.length]);
 
   useEffect(() => {
     if (!title.trim() && !body.trim()) return;
@@ -406,6 +437,21 @@ export default function App() {
               <p>{item.note}</p>
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="mood-section" aria-labelledby="mood-title">
+        <div className="mood-copy">
+          <p className="eyebrow">MOOD OF THE DAY</p>
+          <h2 id="mood-title">Hari ini, beri dirimu ruang untuk bernapas.</h2>
+          <blockquote>“Tidak semua perjalanan harus berlari. Beberapa hal tumbuh justru ketika kita berani berjalan perlahan.”</blockquote>
+          <p className="mood-reflection">Pertanyaan kecil: hal sederhana apa yang ingin kamu syukuri hari ini?</p>
+        </div>
+        <div className="mood-side">
+          <span className="mood-day">{new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}</span>
+          <strong>{selectedAtmosphere}</strong>
+          <span>Suasana pilihanmu hari ini</span>
+          <a href="#cerita-pilihan">Temukan bacaan untuk hari ini →</a>
         </div>
       </section>
 
