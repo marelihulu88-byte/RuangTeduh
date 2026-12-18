@@ -835,11 +835,14 @@ export default function App() {
 
       {readingWork && (
         <div className="reader-overlay" role="dialog" aria-modal="true" aria-labelledby="reader-title">
-          <section className="reader-window">
+          <section className="reader-window" ref={readerWindowRef}>
             <header className="reader-toolbar">
               <div><p className="eyebrow">RUANG BACA</p><h2 id="reader-title">{readingWork.title}</h2></div>
+              <button type="button" className="reader-control" onClick={() => setReaderTocOpen(value => !value)}>Daftar isi</button>
+              <button type="button" className="reader-control" onClick={() => void toggleReaderFullscreen()}>{readerFullscreen ? "Keluar layar penuh" : "Layar penuh"}</button>
               <button type="button" className="reader-close" aria-label="Tutup pembaca" onClick={() => { setReadingWorkId(null); setQuietMode(false); }}>×</button>
             </header>
+            {readerTocOpen && <nav className="reader-toc" aria-label="Daftar isi"><strong>Daftar isi</strong>{(readingRevision?.chapters ?? [{ id: "chapter-main", title: "Naskah", content: readingRevision?.content ?? "" }]).map((chapter) => <button type="button" key={chapter.id} onClick={() => { const pageIndex = readerPages.findIndex((page) => page.chapterId === chapter.id); updateReadingPage(Math.max(0, pageIndex)); setReaderTocOpen(false); }}>{chapter.title}<span>→</span></button>)}</nav>}
             <div className="reader-cover">
               <span className="reader-cover-mark">rt</span>
               <p className="reader-cover-kicker">RUANGTEDUH · EDISI DIGITAL</p>
@@ -850,7 +853,7 @@ export default function App() {
             <div className="reader-book">
               <div className="reader-book-meta">{readingWork.category} · {readingWork.mood}</div>
               <div className="reader-page" style={{ fontSize: `${readerFontSize}px` }}>
-                {readerPages.length ? readerPages[readingPage] : "Naskah belum tersedia untuk pratinjau."}
+                {readerPages.length ? <><h3 className="reader-chapter-title">{readerPages[readingPage]?.chapterTitle}</h3><p>{readerPages[readingPage]?.content}</p></> : "Naskah belum tersedia untuk pratinjau."}
               </div>
               <div className="reader-page-number">{readingPage + 1} / {Math.max(1, readerPages.length)}</div>
             </div>
