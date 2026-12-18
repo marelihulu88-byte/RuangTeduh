@@ -56,37 +56,37 @@ export function updateMyProfile(input: { penName: string; bio: string }): Promis
 }
 
 export function getMyNotifications(): Promise<{ items: MemberNotificationDto[]; pagination: Pagination }> {
-  return apiRequest("/api/v1/account/notifications");
+  return apiRequest<{ items: MemberNotificationDto[]; pagination: Pagination }>("/api/v1/account/notifications");
 }
 
 export function markMyNotificationRead(notificationId: string): Promise<{ readAt: string }> {
-  return apiRequest(`/api/v1/account/notifications/${encodeURIComponent(notificationId)}/read`, { method: "POST" });
+  return apiRequest<{ readAt: string }>(`/api/v1/account/notifications/${encodeURIComponent(notificationId)}/read`, { method: "POST" });
 }
 
 export function submitWorkRevision(workId: string): Promise<{ revisionId: string; status: "pending" }> {
-  return apiRequest(`/api/v1/studio/works/${encodeURIComponent(workId)}/submit`, { method: "POST" });
+  return apiRequest<{ revisionId: string; status: "pending" }>(`/api/v1/studio/works/${encodeURIComponent(workId)}/submit`, { method: "POST" });
 }
 
 export function addWorkComment(workId: string, content: string, parentId?: string): Promise<{ commentId: string }> {
-  return apiRequest(`/api/v1/works/${encodeURIComponent(workId)}/comments`, {
+  return apiRequest<{ commentId: string }>(`/api/v1/works/${encodeURIComponent(workId)}/comments`, {
     method: "POST",
     body: JSON.stringify({ content, parentId }),
   });
 }
 
 export function rateWork(workId: string, stars: number): Promise<{ stars: number; updatedAt: string }> {
-  return apiRequest(`/api/v1/works/${encodeURIComponent(workId)}/rating`, {
+  return apiRequest<{ stars: number; updatedAt: string }>(`/api/v1/works/${encodeURIComponent(workId)}/rating`, {
     method: "PUT",
     body: JSON.stringify({ stars }),
   });
 }
 
 export function followAuthor(authorId: string): Promise<{ following: true }> {
-  return apiRequest(`/api/v1/authors/${encodeURIComponent(authorId)}/follow`, { method: "POST" });
+  return apiRequest<{ following: true }>(`/api/v1/authors/${encodeURIComponent(authorId)}/follow`, { method: "POST" });
 }
 
 export function reportComment(commentId: string, reason: string): Promise<{ reportId: string }> {
-  return apiRequest(`/api/v1/comments/${encodeURIComponent(commentId)}/reports`, {
+  return apiRequest<{ reportId: string }>(`/api/v1/comments/${encodeURIComponent(commentId)}/reports`, {
     method: "POST",
     body: JSON.stringify({ reason }),
   });
@@ -97,7 +97,7 @@ export function getAdminOverview(): Promise<AdminOverviewDto> {
 }
 
 export function decideRevision(revisionId: string, decision: "approve" | "request_changes", note: string): Promise<{ status: string }> {
-  return apiRequest(`/api/v1/admin/revisions/${encodeURIComponent(revisionId)}/decision`, {
+  return apiRequest<{ status: string }>(`/api/v1/admin/revisions/${encodeURIComponent(revisionId)}/decision`, {
     method: "POST",
     body: JSON.stringify({ decision, note }),
   });
