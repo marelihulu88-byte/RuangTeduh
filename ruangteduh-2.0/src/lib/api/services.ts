@@ -104,8 +104,8 @@ export function decideRevision(revisionId: string, decision: "approve" | "reques
 }
 
 
-export function registerAccount(input: { email: string; password: string; penName: string }): Promise<{ account: MemberProfileDto }> {
-  return apiRequest<{ account: MemberProfileDto }>("/api/v1/auth/register", { method: "POST", body: JSON.stringify(input) });
+export function registerAccount(input: { email: string; password: string; penName: string }): Promise<{ verificationRequired: true; email: string; message: string }> {
+  return apiRequest<{ verificationRequired: true; email: string; message: string }>("/api/v1/auth/register", { method: "POST", body: JSON.stringify(input) });
 }
 
 export function loginAccount(input: { email: string; password: string }): Promise<{ account: MemberProfileDto }> {
