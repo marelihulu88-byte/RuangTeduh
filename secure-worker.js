@@ -297,6 +297,27 @@ export default {
           });
         }
 
+        if (postAction === "admin_change_password") {
+          const admin = await currentAdmin(request, env.DB);
+          if (!admin) return json({ ok: false, error: "Login Admin diperlukan." }, 401, origin);
+          const currentPassword = String(payload.currentPassword || "");
+          const newPassword = String(payload.newPassword || "");
+          const record = await getAdmin(env.DB);
+          if (!record || !(await verifyPassword(currentPassword, record.password_hash))) {
+            return json({ ok: false, error: "Kata sandi lama tidak benar." }, 403, origin);
+          }
+          if (newPassword.length < 12 || newPassword.length > 128) {
+            return json({ ok: false, error: "Kata sandi baru harus 12 sampai 128 karakter." }, 400, origin);
+          }
+          const hash = await passwordHash(newPassword);
+          await env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ? AND role = 'admin'").bind(hash, admin.id).run();
+          const auth = request.headers.get("Authorization") || "";
+          const token = auth.startsWith("Bearer ") ? auth.slice(7) : cookieValue(request, COOKIE_NAME);
+          const currentTokenHash = token ? await sha256(token) : "";
+          await env.DB.prepare("DELETE FROM sessions WHERE user_id = ? AND id <> ?").bind(admin.id, currentTokenHash).run();
+          return json({ ok: true }, 200, origin);
+        }
+
         if (postAction === "admin_logout") {
           const auth = request.headers.get("Authorization") || "";
           const token = auth.startsWith("Bearer ") ? auth.slice(7) : cookieValue(request, COOKIE_NAME);
