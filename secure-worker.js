@@ -93,6 +93,19 @@ async function currentAdmin(request, DB) {
   return row || null;
 }
 
+async function currentUser(request, DB) {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : cookieValue(request, "rt_user_session");
+  if (!token) return null;
+  const tokenHash = await sha256(token);
+  return await DB.prepare(`
+    SELECT u.id, u.username, u.email, u.display_name, u.role
+    FROM sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.id = ? AND s.expires_at > datetime('now') AND u.role = 'user'
+    LIMIT 1
+  `).bind(tokenHash).first();
+}
+
 function sessionCookie(token, maxAge) {
   return COOKIE_NAME + "=" + encodeURIComponent(token) +
     "; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=" + maxAge;
@@ -177,6 +190,48 @@ export default {
         const body = await request.json();
         const postAction = body.action || "";
         const payload = body.payload || {};
+
+        if (postAction === "user_register") {
+          const displayName = cleanText(payload.displayName, 100);
+          const email = cleanText(payload.email, 180).toLowerCase();
+          const password = String(payload.password || "");
+          if (!displayName) return json({ ok: false, error: "Nama wajib diisi." }, 400, origin);
+          if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ ok: false, error: "Format email tidak valid." }, 400, origin);
+          if (password.length < 8 || password.length > 128) return json({ ok: false, error: "Kata sandi harus 8 sampai 128 karakter." }, 400, origin);
+          const exists = await env.DB.prepare("SELECT id FROM users WHERE lower(email) = ? LIMIT 1").bind(email).first();
+          if (exists) return json({ ok: false, error: "Email sudah terdaftar. Silakan masuk." }, 409, origin);
+          const id = "usr-" + toB64Url(randomBytes(12));
+          const hash = await passwordHash(password);
+          await env.DB.prepare("INSERT INTO users (id, username, email, password_hash, display_name, role, created_at) VALUES (?, ?, ?, ?, ?, 'user', CURRENT_TIMESTAMP)").bind(id, email, email, hash, displayName).run();
+          const session = await createSession(env.DB, id);
+          return new Response(JSON.stringify({ ok: true, token: session.token, user: { id, username: email, email, displayName, role: "user" } }), {
+            status: 201, headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin), "Set-Cookie": "rt_user_session=" + encodeURIComponent(session.token) + "; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=" + session.maxAge }
+          });
+        }
+
+        if (postAction === "user_login") {
+          const email = cleanText(payload.email, 180).toLowerCase();
+          const password = String(payload.password || "");
+          const user = await env.DB.prepare("SELECT id, username, email, password_hash, display_name, role FROM users WHERE lower(email) = ? AND role = 'user' LIMIT 1").bind(email).first();
+          if (!user || !(await verifyPassword(password, user.password_hash))) return json({ ok: false, error: "Email atau kata sandi salah." }, 401, origin);
+          const session = await createSession(env.DB, user.id);
+          return new Response(JSON.stringify({ ok: true, token: session.token, user: { id: user.id, username: user.username, email: user.email, displayName: user.display_name, role: "user" } }), {
+            status: 200, headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin), "Set-Cookie": "rt_user_session=" + encodeURIComponent(session.token) + "; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=" + session.maxAge }
+          });
+        }
+
+        if (postAction === "user_me") {
+          const user = await currentUser(request, env.DB);
+          if (!user) return json({ ok: false, error: "Sesi pengguna tidak berlaku." }, 401, origin);
+          return json({ ok: true, user }, 200, origin);
+        }
+
+        if (postAction === "user_logout") {
+          const auth = request.headers.get("Authorization") || "";
+          const token = auth.startsWith("Bearer ") ? auth.slice(7) : cookieValue(request, "rt_user_session");
+          if (token) await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(await sha256(token)).run();
+          return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin), "Set-Cookie": "rt_user_session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0" } });
+        }
 
         if (postAction === "admin_setup") {
           if (!env.ADMIN_SETUP_KEY) return json({ ok: false, error: "ADMIN_SETUP_KEY belum dipasang di Cloudflare" }, 503, origin);
