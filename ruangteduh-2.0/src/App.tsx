@@ -167,8 +167,12 @@ export default function App() {
     if (!readingWorkId) return;
     const handleReaderKeys = (event: KeyboardEvent) => {
       if (event.key === "Escape") setReadingWorkId(null);
-      if (event.key === "ArrowRight") updateReadingPage(readingPage + 1);
-      if (event.key === "ArrowLeft") updateReadingPage(readingPage - 1);
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        const delta = event.key === "ArrowRight" ? 1 : -1;
+        const nextPage = Math.max(0, Math.min(readingPage + delta, Math.max(0, readerPages.length - 1)));
+        setReadingPage(nextPage);
+        setReadingHistory((current) => [{ workId: readingWorkId, lastPage: nextPage, lastReadAt: new Date().toISOString() }, ...current.filter((item) => item.workId !== readingWorkId)]);
+      }
     };
     window.addEventListener("keydown", handleReaderKeys);
     return () => window.removeEventListener("keydown", handleReaderKeys);
