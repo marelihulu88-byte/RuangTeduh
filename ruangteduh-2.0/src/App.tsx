@@ -605,6 +605,7 @@ export default function App() {
           <span className="safe-note">Pratinjau pengembangan · memakai data fiktif</span>
         </div>
       </section>
+      {cmsAnnouncement.trim() && <section className="homepage-announcement" aria-label="Pengumuman"><p className="eyebrow">PENGUMUMAN RUANGTEDUH</p><p>{cmsAnnouncement}</p></section>}
 
       <section className="atmosphere-section" aria-labelledby="atmosphere-title">
         <div>
