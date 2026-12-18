@@ -1039,3 +1039,72 @@ function authorizeDevelopmentMail_() {
   Logger.log("Development email service authorized; remaining recipients today: " + remaining);
   return remaining;
 }
+
+
+/**
+ * ONE-TIME OWNER BOOTSTRAP — DEVELOPMENT ONLY.
+ * Run manually from the Apps Script editor after the target email has
+ * registered and verified its account. This is not an HTTP/API route.
+ * Refuses to run outside the isolated Development spreadsheet or if any
+ * Owner already exists. Never changes production data.
+ */
+function promoteRuangTeduhDevelopmentOwnerOnce() {
+  var targetEmail = "walkercrypton@gmail.com";
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = getDevelopmentSpreadsheet_();
+    if (ss.getName() !== "DATABASE RUANGTEDUH DEV") {
+      throw new Error("Dibatalkan: target bukan DATABASE RUANGTEDUH DEV.");
+    }
+
+    var users = ss.getSheetByName("USERS");
+    var values = users.getDataRange().getValues();
+    if (!values.length) throw new Error("Tab USERS belum memiliki header.");
+    var ix = headerMap_(values[0].map(String));
+    ["id", "email", "role", "status"].forEach(function (key) {
+      if (typeof ix[key] !== "number") throw new Error("Kolom USERS tidak lengkap: " + key);
+    });
+
+    var ownerCount = 0;
+    var targetRow = -1;
+    var targetUserId = "";
+    for (var i = 1; i < values.length; i++) {
+      var role = String(values[i][ix.role] || "").trim().toLowerCase();
+      if (role === "owner") ownerCount++;
+      if (normalizeEmail_(values[i][ix.email]) === targetEmail) {
+        targetRow = i + 1;
+        targetUserId = String(values[i][ix.id] || "");
+        if (String(values[i][ix.status] || "").trim().toLowerCase() !== "active") {
+          throw new Error("Akun target belum aktif. Selesaikan verifikasi email terlebih dahulu.");
+        }
+      }
+    }
+
+    if (ownerCount > 0) {
+      throw new Error("Dibatalkan: sudah ada akun Owner. Tidak ada perubahan dilakukan.");
+    }
+    if (targetRow < 0) {
+      throw new Error("Akun Owner target belum terdaftar. Tidak ada perubahan dilakukan.");
+    }
+
+    users.getRange(targetRow, ix.role + 1).setValue("owner");
+    var audit = ss.getSheetByName("AUDIT_LOGS");
+    if (audit) {
+      audit.appendRow([
+        Utilities.getUuid(),
+        "system-bootstrap",
+        "development_owner_bootstrap",
+        "user",
+        targetUserId,
+        JSON.stringify({ email: targetEmail, environment: "development" }),
+        new Date()
+      ]);
+    }
+
+    Logger.log("SUCCESS: " + targetEmail + " sekarang Owner pada DATABASE RUANGTEDUH DEV.");
+    return { ok: true, email: targetEmail, role: "owner", environment: "development" };
+  } finally {
+    lock.releaseLock();
+  }
+}
