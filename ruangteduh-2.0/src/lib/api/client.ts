@@ -32,7 +32,7 @@ function resolveApiUrl(path: string): URL {
   if (base.protocol !== "https:" && !(configuredEnvironment === "development" && ["localhost", "127.0.0.1"].includes(base.hostname))) {
     throw new ApiClientError("API harus menggunakan HTTPS di luar localhost Development.", "INSECURE_API_ORIGIN");
   }
-  return new URL(path.replace(/^\\/+/, ""), base.toString().endsWith("/") ? base : new URL(base.toString() + "/"));
+  return new URL(path.slice(1), base.toString().endsWith("/") ? base : new URL(base.toString() + "/"));
 }
 
 export async function apiRequest<T>(
