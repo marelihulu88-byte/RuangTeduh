@@ -233,7 +233,10 @@ export default {
           const category = cleanText(payload.category || "Lainnya", 80);
           const message = cleanText(payload.message, 3000);
           if (message.length < 5) return json({ ok: false, error: "Isi pengaduan terlalu pendek." }, 400, origin);
-          const id = "cmp-" + toB64Url(randomBytes(12));
+          const requestedId = cleanText(payload.id, 100);
+          const id = requestedId && /^cmp-[a-zA-Z0-9_-]+$/.test(requestedId)
+            ? requestedId
+            : "cmp-" + toB64Url(randomBytes(12));
           const reason = JSON.stringify({ sender, category, message });
           await env.DB.prepare(
             "INSERT INTO reports (id, user_id, post_id, reason, status, created_at) VALUES (?, NULL, NULL, ?, 'open', CURRENT_TIMESTAMP)"
