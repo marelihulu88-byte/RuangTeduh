@@ -705,7 +705,7 @@ export default function App() {
 
       {account && (
         <section className="member-dashboard" aria-label="Dashboard anggota">
-          <div className="member-dashboard-heading"><div><p className="eyebrow">DASHBOARD ANGGOTA</p><h2>Ruangmu, ${account.penName}.</h2><p>Ringkasan aktivitas menulismu.</p></div><button type="button" className="account-chip" onClick={() => setNotificationOpen(true)}>Buka notifikasi</button></div>
+          <div className="member-dashboard-heading"><div><p className="eyebrow">DASHBOARD ANGGOTA</p><h2>Ruangmu, {account.penName}.</h2><p>Ringkasan aktivitas menulismu.</p></div><button type="button" className="account-chip" onClick={() => setNotificationOpen(true)}>Buka notifikasi</button></div>
           <div className="member-stat-grid">
             <article><span>Draf tersimpan</span><strong>{drafts.length}</strong></article>
             <article><span>Karya dikirim</span><strong>{submissions.filter((item) => item.authorId === account.id).length}</strong></article>
