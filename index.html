@@ -926,19 +926,19 @@
             <!-- Form Masuk Pengguna (Email / Gmail + Izin Akses) -->
             <form id="loginForm" class="space-y-3.5">
                 <button type="button" id="googleLoginBtn"
-                        class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-md transition-colors">
+                        class="hidden w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-md transition-colors">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
                         <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
                         <path fill="#FBBC05" d="M5.27 14.29A7.12 7.12 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.92.46 3.74 1.29 5.38l3.98-3.09z"/>
                         <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
                     </svg>
-                    <span>Masuk dengan Google (Gmail)</span>
+                    <span>Login Google (segera tersedia)</span>
                 </button>
 
                 <div class="flex items-center gap-2.5 text-[11px] text-slate-400">
                     <span class="flex-1 h-px bg-slate-500/20"></span>
-                    <span>atau email &amp; kode izin</span>
+                    <span>masuk menggunakan email dan kata sandi</span>
                     <span class="flex-1 h-px bg-slate-500/20"></span>
                 </div>
 
@@ -961,27 +961,27 @@
 
                 <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-night-950/60 border border-lamp-400/20 text-[11px] text-slate-300 leading-relaxed cursor-pointer">
                     <input id="loginConsentCheck" type="checkbox" class="mt-0.5 rounded border-slate-500 bg-night-950 text-lamp-400 focus:ring-lamp-400 shrink-0">
-                    <span>Saya memberikan <strong>izin akses email / Gmail</strong> (alamat email &amp; nama profil dasar) untuk verifikasi masuk dan penyimpanan data aman di Cloudflare &amp; Spreadsheet.</span>
+                    <span>Saya menyetujui penggunaan alamat email dan nama akun untuk membuat serta mengelola akun RuangTeduh. Data akun disimpan di database Cloudflare.</span>
                 </label>
 
                 <p id="loginErrorMsg" class="hidden text-xs text-rosepetal-300 bg-rosepetal-600/20 border border-rosepetal-400/30 rounded-xl px-3.5 py-2"></p>
 
                 <button type="submit" class="w-full btn-lamp py-3 rounded-xl font-semibold text-sm">
-                    Verifikasi Izin Email &amp; Masuk
+                    Masuk ke RuangTeduh
                 </button>
             </form>
 
             <!-- Form Daftar Akun Pengguna Baru (Email / Gmail + Izin Akses) -->
             <form id="registerForm" class="space-y-3 hidden">
                 <button type="button" id="googleRegisterBtn"
-                        class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-md transition-colors">
+                        class="hidden w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-md transition-colors">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
                         <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
                         <path fill="#FBBC05" d="M5.27 14.29A7.12 7.12 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.92.46 3.74 1.29 5.38l3.98-3.09z"/>
                         <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
                     </svg>
-                    <span>Daftar Cepat dengan Google (Gmail)</span>
+                    <span>Daftar Google (segera tersedia)</span>
                 </button>
 
                 <div class="flex items-center gap-2.5 text-[11px] text-slate-400">
@@ -1003,30 +1003,30 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                         <label for="regPassword" class="block text-xs font-medium text-slate-300 mb-1">Kata Sandi</label>
-                        <input id="regPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Min. 6 karakter"
+                        <input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Min. 8 karakter"
                                class="w-full px-3.5 py-2 rounded-xl bg-night-950/80 border border-slate-500/25 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
                     </div>
                     <div>
                         <label for="regConfirmPassword" class="block text-xs font-medium text-slate-300 mb-1">Konfirmasi</label>
-                        <input id="regConfirmPassword" type="password" required minlength="6" placeholder="Ulangi sandi"
+                        <input id="regConfirmPassword" type="password" required minlength="8" placeholder="Ulangi sandi"
                                class="w-full px-3.5 py-2 rounded-xl bg-night-950/80 border border-slate-500/25 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
                     </div>
                 </div>
 
                 <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-night-950/60 border border-lamp-400/20 text-[11px] text-slate-300 leading-relaxed cursor-pointer">
                     <input id="regConsentCheck" type="checkbox" class="mt-0.5 rounded border-slate-500 bg-night-950 text-lamp-400 focus:ring-lamp-400 shrink-0">
-                    <span>Saya memberikan <strong>izin akses email / Gmail</strong> untuk mengirim kode verifikasi kepemilikan akun &amp; menyimpan data terenkripsi ke Cloudflare dan Spreadsheet.</span>
+                    <span>Saya menyetujui penggunaan alamat email dan nama akun untuk membuat serta mengelola akun RuangTeduh. Kata sandi diproses dan di-hash di server.</span>
                 </label>
 
                 <p id="regErrorMsg" class="hidden text-xs text-rosepetal-300 bg-rosepetal-600/20 border border-rosepetal-400/30 rounded-xl px-3.5 py-2"></p>
 
                 <button type="submit" id="regSubmitBtn" class="w-full btn-lamp py-2.5 rounded-xl font-semibold text-sm">
-                    Kirim Kode Izin ke Email &amp; Daftar
+                    Buat Akun RuangTeduh
                 </button>
 
                 <div class="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-400/20 text-[11px] text-emerald-200/85 leading-relaxed flex items-start gap-2">
                     <svg class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span id="regSecurityStatus">Kata sandi dienkripsi dengan SHA-256 sebelum dikirim ke <strong>Cloudflare Worker &amp; Google Spreadsheet</strong>.</span>
+                    <span id="regSecurityStatus">Kata sandi di-hash menggunakan PBKDF2 di Cloudflare Worker dan disimpan di D1. Alamat email belum diverifikasi melalui kode email.</span>
                 </div>
             </form>
 
@@ -1081,10 +1081,20 @@
                     </div>
                 </div>
 
+                <div id="adminSetupKeyWrap" class="hidden">
+                    <label for="adminSetupKey" class="block text-xs font-medium text-slate-300 mb-1.5">Kunci pengaturan awal (rahasia Cloudflare)</label>
+                    <input id="adminSetupKey" type="password" autocomplete="off" placeholder="Masukkan kunci rahasia yang Anda simpan di Cloudflare"
+                           class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-amber-400/25 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
+                    <p class="text-[10px] text-slate-400 mt-1">Kunci ini hanya untuk membuat akun Admin pertama kali. Jangan bagikan kepada siapa pun.</p>
+                </div>
+
                 <p id="adminErrorMsg" class="hidden text-xs text-rosepetal-300 bg-rosepetal-600/20 border border-rosepetal-400/30 rounded-xl px-3.5 py-2"></p>
 
-                <button type="submit" class="w-full btn-lamp py-3 rounded-xl font-semibold text-sm">
+                <button id="adminSubmitBtn" type="submit" class="w-full btn-lamp py-3 rounded-xl font-semibold text-sm">
                     Masuk ke Panel Admin
+                </button>
+                <button type="button" id="adminSetupToggleBtn" class="w-full py-1 text-[11px] text-lamp-200 hover:text-white transition-colors">
+                    Pengaturan awal: buat akun Admin pertama
                 </button>
                 <button type="button" id="switchToUserLoginBtn" class="w-full py-2 text-[11px] text-slate-400 hover:text-lamp-200 transition-colors">
                     Bukan admin? Kembali ke login email / Gmail
@@ -1159,10 +1169,17 @@
                                    class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-slate-100 focus:outline-none focus:border-lamp-400/70">
                         </div>
                     </div>
-                    <div>
-                        <label for="settingNewPassword" class="block text-xs font-medium text-slate-300 mb-1.5">Kata Sandi Baru (kosongkan jika tidak diubah)</label>
-                        <input id="settingNewPassword" type="password" placeholder="Minimal 4 karakter"
-                               class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="settingCurrentPassword" class="block text-xs font-medium text-slate-300 mb-1.5">Kata Sandi Admin Saat Ini</label>
+                            <input id="settingCurrentPassword" type="password" autocomplete="current-password" placeholder="Isi jika ingin mengganti sandi"
+                                   class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
+                        </div>
+                        <div>
+                            <label for="settingNewPassword" class="block text-xs font-medium text-slate-300 mb-1.5">Kata Sandi Admin Baru</label>
+                            <input id="settingNewPassword" type="password" autocomplete="new-password" placeholder="Minimal 12 karakter"
+                                   class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
+                        </div>
                     </div>
                     <div class="pt-3 border-t border-slate-500/15 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
@@ -1197,7 +1214,7 @@
                     <label class="block text-xs font-medium text-slate-300">2. Unggah File Lagu Sendiri (.mp3, .wav, .ogg, .m4a)</label>
                     <div class="flex flex-wrap items-center gap-2.5">
                         <label class="cursor-pointer px-4 py-2 rounded-xl bg-lamp-400/15 hover:bg-lamp-400/25 border border-lamp-400/35 text-lamp-200 text-xs font-medium transition-colors">
-                            Pilih File Audio
+                            Pilih File Audio (khusus perangkat ini)
                             <input id="adminAudioFileInput" type="file" accept="audio/*" class="hidden">
                         </label>
                         <button type="button" id="resetSongPresetBtn" class="px-3.5 py-2 rounded-xl bg-night-800 hover:bg-night-700 border border-slate-500/20 text-slate-300 text-xs transition-colors">
@@ -1268,8 +1285,8 @@
             <!-- TAB 4: INTEGRASI CLOUDFLARE WORKER & GOOGLE SPREADSHEET -->
             <div id="adminPane-backend" class="admin-pane hidden space-y-4">
                 <div class="p-4 rounded-2xl bg-sky-950/35 border border-sky-400/25 text-xs text-sky-100/90 leading-relaxed">
-                    <p class="font-medium text-sky-200 mb-1">Arsitektur Aman: Cloudflare Worker + Google Spreadsheet + Gmail OAuth</p>
-                    <p>Seluruh data (<strong>Pengguna &amp; Izin Gmail, Tulisan Curhat/Puisi/Novel, Pengaduan, Pengaturan, serta Log Verifikasi Email</strong>) dikirim ke <strong>Cloudflare Worker</strong> lalu disimpan aman ke <strong>Google Spreadsheet</strong>. Kunci rahasia (<code>SHARED_SECRET</code>) disimpan di <em>Cloudflare Secrets</em>, bukan di HTML ini.</p>
+                    <p class="font-medium text-sky-200 mb-1">Arsitektur: Cloudflare Worker + Database D1</p>
+                    <p>Data akun, tulisan, pengaduan, dan pengaturan disimpan melalui <strong>Cloudflare Worker</strong> ke <strong>Cloudflare D1</strong>. Kata sandi di-hash di server dan sesi login disimpan sebagai token hash di database.</p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-3">
@@ -1279,7 +1296,7 @@
                                class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
                     </div>
                     <div>
-                        <label for="googleClientIdInput" class="block text-xs font-medium text-slate-300 mb-1.5">Google OAuth 2.0 Client ID (untuk Login Izin Akses Gmail Langsung)</label>
+                        <label for="googleClientIdInput" class="block text-xs font-medium text-slate-300 mb-1.5">Google OAuth 2.0 Client ID (fitur Google belum aktif)</label>
                         <input id="googleClientIdInput" type="text" placeholder="1234567890-xxxx.apps.googleusercontent.com"
                                class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
                     </div>
@@ -1632,14 +1649,73 @@
            ========================================================= */
         const ownerAccount = {
             id: 'admin-owner',
-            username: 'owner',
+            username: 'ptrtgtrp',
             email: 'admin@ruangteduh.id',
-            password: 'hujanmalam',
             displayName: 'Penjaga Payung',
             contactEmail: 'admin@ruangteduh.id',
             contactWhatsapp: '6281234567890',
             role: 'admin'
         };
+
+        // Autentikasi Admin dilakukan di Cloudflare Worker, bukan di browser.
+        const SECURE_AUTH_API = 'https://ruangteduh-api.marelihulu88.workers.dev/';
+        const ADMIN_SESSION_KEY = 'ruangteduh_admin_session';
+        let adminSetupMode = false;
+
+        function getAdminSessionToken() {
+            try { return sessionStorage.getItem(ADMIN_SESSION_KEY) || ''; } catch (_) { return ''; }
+        }
+        function setAdminSessionToken(token) {
+            try {
+                if (token) sessionStorage.setItem(ADMIN_SESSION_KEY, token);
+                else sessionStorage.removeItem(ADMIN_SESSION_KEY);
+            } catch (_) {}
+        }
+        async function secureAdminRequest(action, payload = {}) {
+            const headers = { 'Content-Type': 'application/json' };
+            const token = getAdminSessionToken();
+            if (token) headers.Authorization = 'Bearer ' + token;
+            const response = await fetch(SECURE_AUTH_API, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ action, payload })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.ok === false) throw new Error(data.error || 'Permintaan Admin gagal.');
+            return data;
+        }
+
+        const USER_SESSION_KEY = 'ruangteduh_user_session';
+        function getUserSessionToken() {
+            try { return sessionStorage.getItem(USER_SESSION_KEY) || ''; } catch (_) { return ''; }
+        }
+        function setUserSessionToken(token) {
+            try { if (token) sessionStorage.setItem(USER_SESSION_KEY, token); else sessionStorage.removeItem(USER_SESSION_KEY); } catch (_) {}
+        }
+        async function secureUserRequest(action, payload = {}) {
+            const headers = { 'Content-Type': 'application/json' };
+            const token = getUserSessionToken();
+            if (token) headers.Authorization = 'Bearer ' + token;
+            const response = await fetch(SECURE_AUTH_API, { method: 'POST', headers, body: JSON.stringify({ action, payload }) });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.ok === false) throw new Error(data.error || 'Permintaan akun gagal.');
+            return data;
+        }
+
+        function setAdminSetupMode(enabled) {
+            adminSetupMode = !!enabled;
+            const setupField = byId('adminSetupKeyWrap');
+            const pass = byId('adminPassword');
+            const submit = byId('adminSubmitBtn');
+            const toggle = byId('adminSetupToggleBtn');
+            if (setupField) setupField.classList.toggle('hidden', !adminSetupMode);
+            if (pass) {
+                pass.autocomplete = adminSetupMode ? 'new-password' : 'current-password';
+                pass.placeholder = adminSetupMode ? 'Buat kata sandi minimal 12 karakter' : 'Masukkan kata sandi admin';
+            }
+            if (submit) submit.textContent = adminSetupMode ? 'Buat Admin Pertama' : 'Masuk ke Panel Admin';
+            if (toggle) toggle.textContent = adminSetupMode ? 'Sudah punya akun? Masuk Admin' : 'Pengaturan awal: buat akun Admin pertama';
+        }
 
         // Daftar seluruh ID modal untuk manajemen buka/tutup yang aman
         const ALL_MODAL_IDS = [
@@ -2005,24 +2081,19 @@
         }
 
         async function sendToCloudflare(action, payload) {
-            const endpoint = String(maintenanceState.cloudflareEndpoint || '').trim();
-            if (!endpoint) {
-                return { ok: false, skipped: true, reason: 'no_endpoint' };
-            }
             try {
-                const res = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: action,
-                        timestamp: new Date().toISOString(),
-                        payload: payload
-                    })
-                });
-                if (!res.ok) {
-                    return { ok: false, status: res.status };
+                let data;
+                if (action === 'complaint') {
+                    const response = await fetch(SECURE_AUTH_API, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'complaint', payload: payload })
+                    });
+                    data = await response.json().catch(() => ({}));
+                    if (!response.ok || data.ok === false) throw new Error(data.error || 'Pengiriman pengaduan gagal.');
+                } else {
+                    data = await secureAdminRequest(action, payload);
                 }
-                const data = await res.json().catch(() => ({ ok: true }));
                 syncCounter.pushed += 1;
                 maintenanceState.lastSyncText = 'sinkron ' + formatDateIndo(new Date().toISOString());
                 updateBackendStatusUI();
@@ -2032,65 +2103,36 @@
             }
         }
 
+        async function persistAudioSettings() {
+            if (!isAdmin()) return;
+            const result = await sendToCloudflare('update_audio_settings', {
+                mode: audioSettings.mode,
+                presetId: audioSettings.presetId,
+                customUrl: audioSettings.customUrl,
+                customName: audioSettings.customName,
+                mixRain: audioSettings.mixRain,
+                volume: audioSettings.volume
+            });
+            if (!result.ok) showToast('Pengaturan audio belum tersimpan ke database.', 'error');
+        }
+
         async function syncAllDataToCloudflare() {
             const endpoint = String(maintenanceState.cloudflareEndpoint || '').trim();
             if (!endpoint) {
                 showToast('Isi URL Cloudflare Worker terlebih dahulu untuk sinkronisasi penuh.', 'warning');
                 return;
             }
-            const res = await sendToCloudflare('sync_all', {
-                ownerProfile: {
-                    displayName: ownerAccount.displayName,
-                    contactEmail: ownerAccount.contactEmail,
-                    contactWhatsapp: ownerAccount.contactWhatsapp
-                },
-                maintenance: {
-                    active: maintenanceState.active,
-                    message: maintenanceState.message,
-                    eta: maintenanceState.eta
-                },
-                audioSettings: {
-                    mode: audioSettings.mode,
-                    presetId: audioSettings.presetId,
-                    customUrl: audioSettings.customUrl,
-                    customName: audioSettings.customName,
-                    mixRain: audioSettings.mixRain,
-                    volume: audioSettings.volume
-                },
-                users: registeredUsers,
-                entries: entries.map((e) => ({
-                    id: e.id,
-                    title: e.title,
-                    category: e.category,
-                    mood: e.mood,
-                    visibility: e.visibility,
-                    chapter: e.chapter,
-                    authorId: e.authorId,
-                    authorName: e.authorName,
-                    createdAt: e.createdAt,
-                    mediaName: e.mediaName,
-                    mediaCaption: e.mediaCaption,
-                    content: e.content
-                })),
-                complaints: complaints
-            });
-            if (res.ok) {
-                showToast('Seluruh data berhasil disinkronkan ke Cloudflare & Spreadsheet.', 'success');
-            } else {
-                showToast('Sinkronisasi gagal. Periksa URL Worker & CORS.', 'error');
-            }
+            showToast('Sinkronisasi massal dinonaktifkan demi keamanan. Data dikirim satu per satu melalui fitur masing-masing.', 'warning');
         }
 
         async function pullDataFromCloudflare() {
-            const endpoint = String(maintenanceState.cloudflareEndpoint || '').trim();
-            if (!endpoint) {
-                showToast('Isi URL Cloudflare Worker terlebih dahulu untuk memuat data.', 'warning');
-                return;
-            }
             try {
-                const res = await fetch(endpoint + '?action=get_all', { method: 'GET' });
+                const headers = {};
+                const token = getAdminSessionToken();
+                if (token) headers.Authorization = 'Bearer ' + token;
+                const res = await fetch(SECURE_AUTH_API + '?action=get_all', { method: 'GET', headers: headers });
                 if (!res.ok) {
-                    showToast('Gagal memuat dari Spreadsheet (status ' + res.status + ').', 'error');
+                    showToast('Gagal memuat data (status ' + res.status + '). Pastikan Admin sudah login.', 'error');
                     return;
                 }
                 const json = await res.json();
@@ -2103,56 +2145,41 @@
                 if (Array.isArray(json.complaints)) {
                     complaints = json.complaints;
                 }
+                if (json.ownerProfile) {
+                    ownerAccount.displayName = json.ownerProfile.displayName || ownerAccount.displayName;
+                    ownerAccount.contactEmail = json.ownerProfile.contactEmail || ownerAccount.contactEmail;
+                    ownerAccount.contactWhatsapp = json.ownerProfile.contactWhatsapp || ownerAccount.contactWhatsapp;
+                }
+                if (json.maintenance) {
+                    maintenanceState.active = !!json.maintenance.active;
+                    maintenanceState.message = json.maintenance.message || maintenanceState.message;
+                    maintenanceState.eta = json.maintenance.eta || '';
+                    applyMaintenanceStateUI();
+                }
+                if (json.audioSettings) {
+                    Object.assign(audioSettings, json.audioSettings);
+                    renderSongPresets();
+                    updateAudioStatusLabels();
+                }
                 syncCounter.pulled += 1;
                 maintenanceState.lastSyncText = 'dimuat ' + formatDateIndo(new Date().toISOString());
                 updateBackendStatusUI();
                 renderEntries();
                 renderAdminUsersAndComplaints();
-                showToast('Data berhasil dimuat dari Google Spreadsheet.', 'success');
+                showToast('Data berhasil dimuat dari database RuangTeduh.', 'success');
             } catch (err) {
                 showToast('Tidak dapat menghubungi Cloudflare Worker.', 'error');
             }
         }
 
         function getWorkerTemplateCode() {
-            const lines = [
-                "// Cloudflare Worker Proxy — Tempat Berteduh",
-                "// Simpan Apps Script URL & SHARED_SECRET di Cloudflare Secrets:",
-                "// wrangler secret put SHEETS_WEBAPP_URL",
-                "// wrangler secret put SHARED_SECRET",
-                "export default {",
-                "  async fetch(request, env) {",
-                "    const headers = {",
-                "      'Access-Control-Allow-Origin': '*',",
-                "      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',",
-                "      'Access-Control-Allow-Headers': 'Content-Type'",
-                "    };",
-                "    if (request.method === 'OPTIONS') {",
-                "      return new Response(null, { status: 204, headers });",
-                "    }",
-                "    if (request.method === 'GET') {",
-                "      const url = new URL(request.url);",
-                "      const action = url.searchParams.get('action') || 'get_all';",
-                "      const target = env.SHEETS_WEBAPP_URL + '?action=' + encodeURIComponent(action) + '&secret=' + encodeURIComponent(env.SHARED_SECRET);",
-                "      const res = await fetch(target);",
-                "      const body = await res.text();",
-                "      return new Response(body, { status: res.status, headers: { ...headers, 'Content-Type': 'application/json' } });",
-                "    }",
-                "    if (request.method === 'POST') {",
-                "      const data = await request.json();",
-                "      const res = await fetch(env.SHEETS_WEBAPP_URL, {",
-                "        method: 'POST',",
-                "        headers: { 'Content-Type': 'application/json' },",
-                "        body: JSON.stringify({ ...data, secret: env.SHARED_SECRET })",
-                "      });",
-                "      const body = await res.text();",
-                "      return new Response(body, { status: res.status, headers: { ...headers, 'Content-Type': 'application/json' } });",
-                "    }",
-                "    return new Response('Method Not Allowed', { status: 405, headers });",
-                "  }",
-                "};"
-            ];
-            return lines.join('\n');
+            return [
+                '// Kode Worker RuangTeduh yang aman berada di repository GitHub:',
+                '// cabang: ruangteduh-secure-admin',
+                '// file: secure-worker.js',
+                '// Salin seluruh isi file tersebut ke Cloudflare Worker > worker.js.',
+                '// Jangan gunakan template proxy lama karena tidak memiliki perlindungan akses.'
+            ].join('\\n');
         }
 
         function getAppsScriptTemplateCode() {
@@ -2774,37 +2801,12 @@
         }
 
         async function startOtpVerification(context) {
-            const code = generateSixDigitOtp();
-            pendingOtpContext = {
-                purpose: context.purpose,
-                userData: context.userData,
-                code: code,
-                expiresAt: Date.now() + 5 * 60 * 1000
-            };
-
-            const targetEmailEl = byId('otpTargetEmail');
             const demoNoticeEl = byId('otpDemoNotice');
-            const otpInput = byId('otpCodeInput');
-            if (targetEmailEl) targetEmailEl.textContent = context.userData.email;
-            if (otpInput) otpInput.value = '';
-
-            const sent = await sendToCloudflare('send_otp', {
-                email: context.userData.email,
-                otp: code,
-                purpose: context.purpose
-            });
-
             if (demoNoticeEl) {
-                if (sent.ok) {
-                    demoNoticeEl.classList.add('hidden');
-                    demoNoticeEl.textContent = '';
-                } else {
-                    demoNoticeEl.classList.remove('hidden');
-                    demoNoticeEl.textContent = 'Mode Pratinjau Lokal (Worker belum terhubung). Kode simulasi izin email Anda: ' + code;
-                }
+                demoNoticeEl.classList.remove('hidden');
+                demoNoticeEl.textContent = 'Verifikasi email dengan kode belum diaktifkan. Demi keamanan, kode tidak dibuat atau ditampilkan di browser. Silakan gunakan tombol Masuk dengan Google.';
             }
-
-            setAuthView('otp');
+            showToast('Login email dan OTP belum tersedia. Gunakan Masuk dengan Google untuk autentikasi aman.', 'warning');
         }
 
         function finishUserSignIn(userRecord, welcomeMsg) {
@@ -2819,59 +2821,7 @@
         }
 
         function triggerGoogleOAuth(purpose) {
-            const clientId = String(maintenanceState.googleClientId || '').trim();
-            if (clientId && window.google && window.google.accounts && window.google.accounts.oauth2) {
-                try {
-                    const tokenClient = window.google.accounts.oauth2.initTokenClient({
-                        client_id: clientId,
-                        scope: 'openid email profile',
-                        callback: async (resp) => {
-                            if (!resp || !resp.access_token) {
-                                showToast('Izin akses Google dibatalkan.', 'warning');
-                                return;
-                            }
-                            try {
-                                const infoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                                    headers: { Authorization: 'Bearer ' + resp.access_token }
-                                });
-                                const profile = await infoRes.json();
-                                const email = String(profile.email || '').toLowerCase();
-                                if (!email) {
-                                    showToast('Tidak dapat membaca alamat Gmail dari Google.', 'error');
-                                    return;
-                                }
-                                let existing = registeredUsers.find((u) => u.email === email);
-                                if (!existing) {
-                                    existing = {
-                                        id: 'usr-' + Date.now(),
-                                        displayName: profile.name || email.split('@')[0],
-                                        email: email,
-                                        passwordHash: 'google-oauth',
-                                        provider: 'google',
-                                        consent: true,
-                                        role: 'user',
-                                        createdAt: new Date().toISOString()
-                                    };
-                                    registeredUsers.push(existing);
-                                }
-                                await sendToCloudflare('oauth_consent', existing);
-                                finishUserSignIn(existing, 'Selamat datang, ' + existing.displayName + '! Izin Gmail disetujui.');
-                            } catch (err) {
-                                showToast('Gagal mengambil profil Google.', 'error');
-                            }
-                        }
-                    });
-                    tokenClient.requestAccessToken({ prompt: 'consent' });
-                    return;
-                } catch (err) {
-                    showToast('Google OAuth tidak dapat dijalankan pada pratinjau ini.', 'warning');
-                }
-            }
-
-            // Arahkan pengguna secara transparan jika Google Client ID belum diisi
-            showToast('Google OAuth Client ID belum diatur Admin. Silakan lanjutkan dengan email & verifikasi kode izin di bawah.', 'info');
-            const targetInput = purpose === 'register' ? byId('regEmail') : byId('loginUsername');
-            if (targetInput) targetInput.focus();
+            showToast('Login Google belum diaktifkan di server. Demi keamanan, akun tidak akan dibuat atau dianggap masuk sebelum verifikasi server tersedia.', 'warning');
         }
 
         /* =========================================================
@@ -3387,7 +3337,7 @@
                                 '<p class="text-[11px] text-slate-400">' + escapeHtml(u.email) + '</p>' +
                             '</div>' +
                             '<div class="flex items-center gap-1.5">' +
-                                '<span class="px-2 py-0.5 rounded-full text-[10px] border bg-emerald-500/15 text-emerald-200 border-emerald-400/30">' + escapeHtml(u.provider === 'google' ? 'Google OAuth' : 'Email + OTP') + '</span>' +
+                                '<span class="px-2 py-0.5 rounded-full text-[10px] border bg-emerald-500/15 text-emerald-200 border-emerald-400/30">' + escapeHtml(u.provider === 'google' ? 'Google OAuth' : 'Email + Kata Sandi') + '</span>' +
                                 '<span class="px-2 py-0.5 rounded-full text-[10px] border bg-sky-500/15 text-sky-200 border-sky-400/30">' + (u.consent ? 'Izin Aktif' : 'Menunggu') + '</span>' +
                             '</div>' +
                         '</div>';
@@ -3422,6 +3372,9 @@
                             const item = complaints.find((x) => x.id === id);
                             if (item) {
                                 item.status = item.status === 'Selesai' ? 'Baru' : 'Selesai';
+                                sendToCloudflare('update_complaint', { id: item.id, status: item.status }).then((r) => {
+                                    if (!r.ok) showToast('Status pengaduan belum tersimpan ke database.', 'error');
+                                });
                                 renderAdminUsersAndComplaints();
                                 renderOwnerControls();
                             }
@@ -3431,6 +3384,9 @@
                         btn.addEventListener('click', () => {
                             const id = btn.getAttribute('data-comp-delete');
                             complaints = complaints.filter((x) => x.id !== id);
+                            sendToCloudflare('delete_complaint', { id: id }).then((r) => {
+                                if (!r.ok) showToast('Pengaduan terhapus dari tampilan, tetapi gagal dihapus dari database.', 'error');
+                            });
                             renderAdminUsersAndComplaints();
                             renderOwnerControls();
                         });
@@ -3576,178 +3532,115 @@
                 if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
             });
 
-            // Submit Login Pengguna (Email / Gmail + Izin + OTP)
+            // Login pengguna diverifikasi langsung oleh Cloudflare Worker.
             on('loginForm', 'submit', async (e) => {
                 e.preventDefault();
                 const email = String((byId('loginUsername') && byId('loginUsername').value) || '').trim().toLowerCase();
-                const pwd = String((byId('loginPassword') && byId('loginPassword').value) || '');
+                const password = String((byId('loginPassword') && byId('loginPassword').value) || '');
                 const consent = Boolean(byId('loginConsentCheck') && byId('loginConsentCheck').checked);
                 const errEl = byId('loginErrorMsg');
-
-                const showErr = (msg) => {
-                    if (errEl) {
-                        errEl.textContent = msg;
-                        errEl.classList.remove('hidden');
-                    }
-                };
-
-                if (!consent) {
-                    showErr('Centang kotak persetujuan izin akses email / Gmail terlebih dahulu.');
-                    return;
+                if (errEl) errEl.classList.add('hidden');
+                if (!consent) { if (errEl) { errEl.textContent = 'Centang persetujuan terlebih dahulu.'; errEl.classList.remove('hidden'); } return; }
+                try {
+                    const result = await secureUserRequest('user_login', { email, password });
+                    setUserSessionToken(result.token || '');
+                    finishUserSignIn(result.user, 'Selamat datang kembali, ' + (result.user.displayName || email) + '!');
+                } catch (err) {
+                    if (errEl) { errEl.textContent = err.message || 'Login gagal.'; errEl.classList.remove('hidden'); }
                 }
-
-                const existing = registeredUsers.find((u) => u.email === email);
-                if (!existing) {
-                    showErr('Email belum terdaftar. Silakan pindah ke tab Daftar Baru.');
-                    return;
-                }
-
-                const hash = await sha256Hex(pwd);
-                if (existing.passwordHash !== 'google-oauth' && existing.passwordHash !== hash) {
-                    showErr('Kata sandi tidak sesuai dengan akun email ini.');
-                    return;
-                }
-
-                existing.consent = true;
-                await startOtpVerification({ purpose: 'login', userData: existing });
             });
 
-            // Submit Daftar Pengguna Baru (Email / Gmail + Izin + SHA-256 + OTP)
+            // Pendaftaran pengguna: kata sandi di-hash di server, bukan di browser.
             on('registerForm', 'submit', async (e) => {
                 e.preventDefault();
-                const name = String((byId('regDisplayName') && byId('regDisplayName').value) || '').trim();
+                const displayName = String((byId('regDisplayName') && byId('regDisplayName').value) || '').trim();
                 const email = String((byId('regEmail') && byId('regEmail').value) || '').trim().toLowerCase();
-                const pwd = String((byId('regPassword') && byId('regPassword').value) || '');
-                const confirmPwd = String((byId('regConfirmPassword') && byId('regConfirmPassword').value) || '');
+                const password = String((byId('regPassword') && byId('regPassword').value) || '');
+                const confirmPassword = String((byId('regConfirmPassword') && byId('regConfirmPassword').value) || '');
                 const consent = Boolean(byId('regConsentCheck') && byId('regConsentCheck').checked);
                 const errEl = byId('regErrorMsg');
-
-                const showErr = (msg) => {
-                    if (errEl) {
-                        errEl.textContent = msg;
-                        errEl.classList.remove('hidden');
-                    }
-                };
-
-                if (!consent) {
-                    showErr('Harap berikan izin akses email / Gmail dengan mencentang kotak persetujuan.');
-                    return;
-                }
-                if (pwd.length < 6) {
-                    showErr('Kata sandi minimal 6 karakter.');
-                    return;
-                }
-                if (pwd !== confirmPwd) {
-                    showErr('Konfirmasi kata sandi tidak sama.');
-                    return;
-                }
-                if (registeredUsers.some((u) => u.email === email)) {
-                    showErr('Email ini sudah terdaftar. Silakan masuk melalui tab Masuk.');
-                    return;
-                }
-
-                const hash = await sha256Hex(pwd);
-                const newUser = {
-                    id: 'usr-' + Date.now(),
-                    displayName: name || email.split('@')[0],
-                    email: email,
-                    passwordHash: hash,
-                    provider: 'email',
-                    consent: true,
-                    role: 'user',
-                    createdAt: new Date().toISOString()
-                };
-
-                await startOtpVerification({ purpose: 'register', userData: newUser });
+                if (errEl) errEl.classList.add('hidden');
+                let message = '';
+                if (!displayName) message = 'Nama wajib diisi.';
+                else if (!consent) message = 'Centang persetujuan terlebih dahulu.';
+                else if (password.length < 8) message = 'Kata sandi minimal 8 karakter.';
+                else if (password !== confirmPassword) message = 'Konfirmasi kata sandi tidak sama.';
+                if (message) { if (errEl) { errEl.textContent = message; errEl.classList.remove('hidden'); } return; }
+                const submit = byId('registerSubmitBtn') || (byId('registerForm') && byId('registerForm').querySelector('button[type="submit"]'));
+                if (submit) submit.disabled = true;
+                try {
+                    const result = await secureUserRequest('user_register', { displayName, email, password });
+                    setUserSessionToken(result.token || '');
+                    finishUserSignIn(result.user, 'Akun berhasil dibuat. Selamat datang, ' + result.user.displayName + '!');
+                } catch (err) {
+                    if (errEl) { errEl.textContent = err.message || 'Pendaftaran gagal.'; errEl.classList.remove('hidden'); }
+                } finally { if (submit) submit.disabled = false; }
             });
 
-            // Verifikasi OTP Izin Akses Email
-            on('otpVerificationPanel', 'submit', async (e) => {
+            // Panel OTP lama tidak dipakai karena verifikasi email belum dikonfigurasi.
+            on('otpVerificationPanel', 'submit', (e) => {
                 e.preventDefault();
-                const inputCode = String((byId('otpCodeInput') && byId('otpCodeInput').value) || '').trim();
-                const errEl = byId('otpErrorMsg');
+                showToast('Verifikasi OTP email belum diaktifkan. Akun email menggunakan login kata sandi yang aman.', 'warning');
+            });
+            on('otpResendBtn', 'click', () => showToast('Pengiriman OTP belum diaktifkan.', 'warning'));
+            on('otpCancelBtn', 'click', () => { pendingOtpContext = null; setAuthView('register'); });
 
-                const showErr = (msg) => {
-                    if (errEl) {
-                        errEl.textContent = msg;
-                        errEl.classList.remove('hidden');
-                    }
-                };
-
-                if (!pendingOtpContext) {
-                    showErr('Sesi verifikasi sudah berakhir. Silakan ulangi.');
-                    return;
-                }
-                if (Date.now() > pendingOtpContext.expiresAt) {
-                    showErr('Kode sudah kedaluwarsa. Klik Kirim ulang kode.');
-                    return;
-                }
-                if (inputCode !== pendingOtpContext.code) {
-                    showErr('Kode 6 digit tidak sesuai. Periksa kembali kode Anda.');
-                    return;
-                }
-
-                const userObj = pendingOtpContext.userData;
-                if (pendingOtpContext.purpose === 'register') {
-                    registeredUsers.push(userObj);
-                    await sendToCloudflare('register_user', userObj);
-                } else {
-                    await sendToCloudflare('oauth_consent', {
-                        id: userObj.id,
-                        displayName: userObj.displayName,
-                        email: userObj.email,
-                        provider: 'email',
-                        consent: true
-                    });
-                }
-
-                pendingOtpContext = null;
-                finishUserSignIn(userObj, 'Izin email disetujui. Selamat datang, ' + userObj.displayName + '!');
+            // Login / pembuatan akun Admin diverifikasi sepenuhnya oleh Cloudflare.
+            on('adminSetupToggleBtn', 'click', () => {
+                setAdminSetupMode(!adminSetupMode);
+                const errEl = byId('adminErrorMsg');
+                if (errEl) errEl.classList.add('hidden');
             });
 
-            on('otpResendBtn', 'click', () => {
-                if (pendingOtpContext) {
-                    startOtpVerification({ purpose: pendingOtpContext.purpose, userData: pendingOtpContext.userData });
-                    showToast('Kode verifikasi baru telah dibuat.', 'info');
-                }
-            });
-
-            on('otpCancelBtn', 'click', () => {
-                const backMode = pendingOtpContext && pendingOtpContext.purpose === 'register' ? 'register' : 'login';
-                pendingOtpContext = null;
-                setAuthView(backMode);
-            });
-
-            // Submit Login Khusus Admin
-            on('adminLoginForm', 'submit', (e) => {
+            on('adminLoginForm', 'submit', async (e) => {
                 e.preventDefault();
                 const u = String((byId('adminUsername') && byId('adminUsername').value) || '').trim().toLowerCase();
                 const p = String((byId('adminPassword') && byId('adminPassword').value) || '');
+                const setupKey = String((byId('adminSetupKey') && byId('adminSetupKey').value) || '');
                 const errEl = byId('adminErrorMsg');
+                const submit = byId('adminSubmitBtn');
+                if (errEl) errEl.classList.add('hidden');
+                const wasSetupMode = adminSetupMode;
+                if (submit) { submit.disabled = true; submit.textContent = 'Memeriksa...'; }
 
-                const matchesUser = u === ownerAccount.username.toLowerCase() || u === ownerAccount.email.toLowerCase();
-                if (!matchesUser || p !== ownerAccount.password) {
+                try {
+                    let result;
+                    if (adminSetupMode) {
+                        if (u !== 'ptrtgtrp') throw new Error('Username Admin pertama harus ptrtgtrp.');
+                        if (p.length < 12) throw new Error('Kata sandi minimal 12 karakter.');
+                        if (!setupKey) throw new Error('Masukkan kunci pengaturan awal dari Cloudflare.');
+                        result = await secureAdminRequest('admin_setup', {
+                            username: 'ptrtgtrp', password: p, setupKey
+                        });
+                    } else {
+                        if (u !== 'ptrtgtrp') throw new Error('Username Admin adalah ptrtgtrp.');
+                        result = await secureAdminRequest('admin_login', { username: u, password: p });
+                    }
+                    setAdminSessionToken(result.token || '');
+                    if (byId('adminSetupKey')) byId('adminSetupKey').value = '';
+                    if (byId('adminLoginForm')) byId('adminLoginForm').reset();
+                    setAdminSetupMode(false);
+                    finishUserSignIn({
+                        id: result.user.id,
+                        displayName: result.user.displayName || ownerAccount.displayName,
+                        username: result.user.username,
+                        email: result.user.email || ownerAccount.email,
+                        role: 'admin'
+                    }, wasSetupMode ? 'Akun Admin berhasil dibuat.' : 'Selamat datang kembali di Panel Admin.');
+                } catch (err) {
                     if (errEl) {
-                        errEl.textContent = 'Username/email atau kata sandi Admin tidak sesuai.';
+                        errEl.textContent = err && err.message ? err.message : 'Tidak dapat menghubungi layanan keamanan Admin.';
                         errEl.classList.remove('hidden');
                     }
-                    return;
+                } finally {
+                    if (submit) { submit.disabled = false; submit.textContent = adminSetupMode ? 'Buat Admin Pertama' : 'Masuk ke Panel Admin'; }
                 }
-
-                if (errEl) errEl.classList.add('hidden');
-                const adminForm = byId('adminLoginForm');
-                if (adminForm) adminForm.reset();
-                finishUserSignIn({
-                    id: ownerAccount.id,
-                    displayName: ownerAccount.displayName,
-                    username: ownerAccount.username,
-                    email: ownerAccount.email,
-                    role: 'admin'
-                }, 'Selamat datang kembali di Panel Admin, ' + ownerAccount.displayName + '.');
             });
 
             // Keluar akun pengguna biasa
-            on('userLogoutBtn', 'click', () => {
+            on('userLogoutBtn', 'click', async () => {
+                try { await secureUserRequest('user_logout', {}); } catch (_) {}
+                setUserSessionToken('');
                 currentUser = null;
                 closeModal('userProfileModal');
                 applyMaintenanceStateUI();
@@ -3757,7 +3650,9 @@
             });
 
             // Keluar akun Admin
-            on('logoutBtn', 'click', () => {
+            on('logoutBtn', 'click', async () => {
+                try { await secureAdminRequest('admin_logout', {}); } catch (_) {}
+                setAdminSessionToken('');
                 currentUser = null;
                 closeModal('ownerSettingsModal');
                 applyMaintenanceStateUI();
@@ -3780,19 +3675,34 @@
 
                 const dn = String((byId('settingDisplayName') && byId('settingDisplayName').value) || '').trim();
                 const un = String((byId('settingUsername') && byId('settingUsername').value) || '').trim();
+                const currentPassword = String((byId('settingCurrentPassword') && byId('settingCurrentPassword').value) || '');
                 const np = String((byId('settingNewPassword') && byId('settingNewPassword').value) || '');
                 const ce = String((byId('settingContactEmail') && byId('settingContactEmail').value) || '').trim();
                 const cwNum = String((byId('settingContactWhatsapp') && byId('settingContactWhatsapp').value) || '').trim();
 
-                if (dn) ownerAccount.displayName = dn;
-                if (un) ownerAccount.username = un;
+                if (un && un.toLowerCase() !== 'ptrtgtrp') {
+                    showToast('Username Admin saat ini tetap ptrtgtrp.', 'warning');
+                    return;
+                }
                 if (np) {
-                    if (np.length < 4) {
-                        showToast('Kata sandi baru minimal 4 karakter.', 'warning');
+                    if (!currentPassword) {
+                        showToast('Masukkan kata sandi Admin saat ini untuk menggantinya.', 'warning');
                         return;
                     }
-                    ownerAccount.password = np;
+                    if (np.length < 12) {
+                        showToast('Kata sandi baru minimal 12 karakter.', 'warning');
+                        return;
+                    }
+                    try {
+                        await secureAdminRequest('admin_change_password', { currentPassword, newPassword: np });
+                        showToast('Kata sandi Admin berhasil diganti. Sesi perangkat lain sudah dikeluarkan.', 'success');
+                    } catch (error) {
+                        showToast(error.message || 'Kata sandi gagal diganti.', 'error');
+                        return;
+                    }
                 }
+                if (dn) ownerAccount.displayName = dn;
+                ownerAccount.username = 'ptrtgtrp';
                 if (ce) ownerAccount.contactEmail = ce;
                 ownerAccount.contactWhatsapp = cwNum;
 
@@ -3803,15 +3713,17 @@
 
                 const npInput = byId('settingNewPassword');
                 if (npInput) npInput.value = '';
+                const currentPasswordInput = byId('settingCurrentPassword');
+                if (currentPasswordInput) currentPasswordInput.value = '';
 
                 renderOwnerControls();
                 refreshOwnerContactUI();
-                await sendToCloudflare('update_owner_profile', {
+                const profileSaved = await sendToCloudflare('update_owner_profile', {
                     displayName: ownerAccount.displayName,
                     contactEmail: ownerAccount.contactEmail,
                     contactWhatsapp: ownerAccount.contactWhatsapp
                 });
-                showToast('Profil Admin & kontak pemilik berhasil disimpan.', 'success');
+                showToast(profileSaved.ok ? 'Profil Admin & kontak pemilik berhasil disimpan.' : 'Profil berubah di tampilan, tetapi gagal disimpan ke database.', profileSaved.ok ? 'success' : 'error');
             });
 
             // Kontrol Lagu & Audio Khusus Admin
@@ -3838,6 +3750,7 @@
                     buildPianoSequence();
                     applyMusicVolume();
                 }
+                persistAudioSettings();
                 showToast('Kembali ke melodi bawaan malam.', 'info');
             });
 
@@ -3850,11 +3763,13 @@
                 }
                 const shortName = rawUrl.split('/').pop().split('?')[0] || 'Audio Eksternal HTTPS';
                 applyCustomAudioSource(rawUrl, shortName);
+                persistAudioSettings();
             });
 
             on('mixRainWithCustomAudio', 'change', (e) => {
                 audioSettings.mixRain = Boolean(e.target.checked);
                 syncAudioRainLevel();
+                persistAudioSettings();
             });
 
             on('musicVolumeSlider', 'input', (e) => {
@@ -3864,6 +3779,7 @@
                 if (label) label.textContent = v + '%';
                 applyMusicVolume();
             });
+            on('musicVolumeSlider', 'change', () => persistAudioSettings());
 
             // Kontrol Maintenance Khusus Admin
             on('toggleMaintenanceBtn', 'click', () => {
@@ -4015,16 +3931,15 @@
                 closeModal('editorModal');
                 renderEntries();
                 if (savedEntry) {
-                    await sendToCloudflare('save_entry', {
-                        id: savedEntry.id,
-                        title: savedEntry.title,
-                        category: savedEntry.category,
-                        mood: savedEntry.mood,
-                        visibility: savedEntry.visibility,
-                        chapter: savedEntry.chapter,
-                        authorName: savedEntry.authorName,
-                        content: savedEntry.content
-                    });
+                    if (isAdmin()) {
+                        const saved = await sendToCloudflare('save_entry', {
+                            id: savedEntry.id, title: savedEntry.title, category: savedEntry.category,
+                            mood: savedEntry.mood, visibility: savedEntry.visibility,
+                            chapter: savedEntry.chapter, authorName: savedEntry.authorName,
+                            content: savedEntry.content
+                        });
+                        if (!saved.ok) showToast('Tulisan tampil di sesi ini, tetapi belum tersimpan di database: ' + (saved.error || 'gagal'), 'warning');
+                    }
                 }
                 showToast(editId ? 'Tulisan berhasil diperbarui.' : 'Tulisan baru berhasil disimpan.', 'success');
             });
@@ -4035,6 +3950,11 @@
                 const target = entries.find((item) => item.id === pendingDeleteId);
                 if (target && canManageEntry(target)) {
                     entries = entries.filter((item) => item.id !== pendingDeleteId);
+                    if (isAdmin()) {
+                        sendToCloudflare('delete_entry', { id: pendingDeleteId }).then((r) => {
+                            if (!r.ok) showToast('Tulisan dihapus dari tampilan, tetapi gagal dihapus dari database.', 'error');
+                        });
+                    }
                     showToast('Tulisan telah dihapus.', 'info');
                 }
                 pendingDeleteId = null;
@@ -4126,8 +4046,12 @@
                 renderOwnerControls();
                 if (isAdmin()) renderAdminUsersAndComplaints();
 
-                await sendToCloudflare('complaint', newComplaint);
-                showToast('Pengaduan Anda sudah terkirim ke kotak masuk Admin.', 'success');
+                const sent = await sendToCloudflare('complaint', newComplaint);
+                if (sent.ok) {
+                    showToast('Pengaduan Anda sudah terkirim ke kotak masuk Admin.', 'success');
+                } else {
+                    showToast('Pengaduan belum terkirim ke server. Silakan coba lagi saat koneksi tersedia.', 'error');
+                }
             });
 
             // Penyesuaian ukuran layar untuk kanvas hujan & bintang
@@ -4136,6 +4060,43 @@
                 initRainDrops();
                 generateStars();
             });
+        }
+
+        async function restoreUserSession() {
+            const token = getUserSessionToken();
+            if (!token) return;
+            try {
+                const result = await secureUserRequest('user_me', {});
+                if (!result.user || result.user.role !== 'user') throw new Error('Sesi pengguna tidak valid.');
+                finishUserSignIn({
+                    id: result.user.id,
+                    displayName: result.user.displayName || result.user.display_name || 'Pengguna RuangTeduh',
+                    username: result.user.username || result.user.email || '',
+                    email: result.user.email || '',
+                    role: 'user'
+                });
+            } catch (_) { setUserSessionToken(''); }
+        }
+
+        async function restoreAdminSession() {
+            const token = getAdminSessionToken();
+            if (!token) return;
+            try {
+                const result = await secureAdminRequest('admin_me', {});
+                if (!result.user || result.user.role !== 'admin') {
+                    throw new Error('Sesi Admin tidak valid.');
+                }
+                finishUserSignIn({
+                    id: result.user.id,
+                    displayName: result.user.display_name || result.user.displayName || ownerAccount.displayName,
+                    username: result.user.username || 'ptrtgtrp',
+                    email: result.user.email || ownerAccount.email,
+                    role: 'admin'
+                });
+                await pullDataFromCloudflare();
+            } catch (_) {
+                setAdminSessionToken('');
+            }
         }
 
         /* =========================================================
@@ -4164,6 +4125,19 @@
             renderEntries();
             updateAudioStatusLabels();
             renderSongPresets();
+            restoreAdminSession();
+            restoreUserSession();
+            fetch(SECURE_AUTH_API + '?action=public_entries')
+                .then((response) => response.ok ? response.json() : null)
+                .then((data) => {
+                    if (data && Array.isArray(data.entries) && data.entries.length) {
+                        const localSeedIds = new Set(entries.map((entry) => entry.id));
+                        const cloudEntries = data.entries.filter((entry) => !localSeedIds.has(entry.id));
+                        entries = cloudEntries.concat(entries);
+                        renderEntries();
+                    }
+                })
+                .catch(() => {});
         }
 
         window.onload = startApp;
