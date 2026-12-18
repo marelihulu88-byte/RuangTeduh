@@ -149,6 +149,9 @@ function doGet(e) {
     if (action === "public_works") {
       return handlePublicWorks_(params, requestId);
     }
+    if (action === "public_work") {
+      return handlePublicWork_(params, requestId);
+    }
 
     if (action !== "health") {
       return jsonResponse_({
@@ -288,6 +291,104 @@ function handlePublicWorks_(params, requestId) {
     return jsonResponse_({
       ok: false,
       error: { code: "PUBLIC_READ_FAILED", message: "Daftar karya publik Development gagal dibaca." },
+      requestId: requestId,
+    });
+  }
+}
+
+
+/**
+ * Public, read-only detail for one published public work.
+ * Query parameter: id.
+ * Never returns private/draft/pending work or account contact information.
+ */
+function handlePublicWork_(params, requestId) {
+  try {
+    var workId = String(params.id || "").trim();
+    if (!workId || workId.length > 128) {
+      return jsonResponse_({
+        ok: false,
+        error: { code: "VALIDATION_ERROR", message: "ID karya tidak valid." },
+        requestId: requestId,
+      });
+    }
+
+    var spreadsheet = getDevelopmentSpreadsheet_();
+    var postsSheet = spreadsheet.getSheetByName("POSTS");
+    if (!postsSheet || postsSheet.getLastRow() < 2) {
+      return jsonResponse_({
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Karya publik tidak ditemukan." },
+        requestId: requestId,
+      });
+    }
+
+    var postValues = postsSheet.getDataRange().getValues();
+    var postHeaders = postValues[0].map(function (value) { return String(value); });
+    var postIndex = {};
+    postHeaders.forEach(function (header, position) { postIndex[header] = position; });
+
+    var row = null;
+    for (var i = 1; i < postValues.length; i++) {
+      if (String(postValues[i][postIndex.id] || "") === workId) {
+        row = postValues[i];
+        break;
+      }
+    }
+
+    if (!row ||
+        String(row[postIndex.visibility] || "").trim().toLowerCase() !== "public" ||
+        String(row[postIndex.status] || "").trim().toLowerCase() !== "published") {
+      return jsonResponse_({
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Karya publik tidak ditemukan." },
+        requestId: requestId,
+      });
+    }
+
+    var chapters = [];
+    var chaptersSheet = spreadsheet.getSheetByName("POST_CHAPTERS");
+    if (chaptersSheet && chaptersSheet.getLastRow() > 1) {
+      var chapterValues = chaptersSheet.getDataRange().getValues();
+      var chapterHeaders = chapterValues[0].map(function (value) { return String(value); });
+      var chapterIndex = {};
+      chapterHeaders.forEach(function (header, position) { chapterIndex[header] = position; });
+
+      chapters = chapterValues.slice(1).filter(function (chapterRow) {
+        return String(chapterRow[chapterIndex.post_id] || "") === workId;
+      }).map(function (chapterRow) {
+        return {
+          id: String(chapterRow[chapterIndex.id] || ""),
+          number: Number(chapterRow[chapterIndex.chapter_number]) || 0,
+          title: String(chapterRow[chapterIndex.title] || ""),
+          content: String(chapterRow[chapterIndex.content] || ""),
+        };
+      }).sort(function (a, b) { return a.number - b.number; });
+    }
+
+    var fullContent = String(row[postIndex.content] || "");
+    var result = {
+      id: String(row[postIndex.id] || ""),
+      title: String(row[postIndex.title] || ""),
+      category: String(row[postIndex.type] || ""),
+      mood: String(row[postIndex.mood] || ""),
+      authorPenName: String(row[postIndex.author_name] || ""),
+      content: fullContent,
+      chapters: chapters,
+      publishedAt: row[postIndex.created_at] instanceof Date
+        ? row[postIndex.created_at].toISOString()
+        : String(row[postIndex.created_at] || ""),
+    };
+
+    return jsonResponse_({ ok: true, data: result, requestId: requestId });
+  } catch (error) {
+    console.error("Public work detail read failed", {
+      requestId: requestId,
+      message: String(error && error.message ? error.message : error),
+    });
+    return jsonResponse_({
+      ok: false,
+      error: { code: "PUBLIC_READ_FAILED", message: "Detail karya publik Development gagal dibaca." },
       requestId: requestId,
     });
   }
