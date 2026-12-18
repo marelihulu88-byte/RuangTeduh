@@ -60,7 +60,8 @@ function createAmbientEngine(mode: AudioMode, musicVolume: number, natureVolume:
   return { context,musicGain,natureGain,stop:()=>{ oscillators.forEach(o=>{try{o.stop();}catch{/* stopped */}}); try{noiseSource?.stop();}catch{/* stopped */} void context.close(); } };
 }
 
-type CommunityComment = { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; reported?: boolean };
+type CommunityComment = { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; reported?: boolean; hidden?: boolean };
+type AdminTab = "overview" | "publication" | "community" | "homepage" | "settings";
 type CommunityReport = { id: string; commentId: string; reporterId: string; reason: string; createdAt: string };
 type MemberNotification = { id: string; type: "comment" | "reply" | "publication" | "revision" | "follow" | "security"; title: string; message: string; createdAt: string; read: boolean };
 
@@ -152,6 +153,13 @@ export default function App() {
   const [profilePenName, setProfilePenName] = useState("");
   const [profileBio, setProfileBio] = useState("");
   const [reviewMode, setReviewMode] = useState(false);
+  const [adminPortalOpen, setAdminPortalOpen] = useState(false);
+  const [adminTab, setAdminTab] = useState<AdminTab>("overview");
+  const [cmsHeroTitle, setCmsHeroTitle] = useState("Setiap cerita");
+  const [cmsHeroAccent, setCmsHeroAccent] = useState("layak punya tempat.");
+  const [cmsHeroIntro, setCmsHeroIntro] = useState("Tempat untuk membaca perlahan, menulis dengan leluasa, dan menemukan cerita yang terasa dekat.");
+  const [cmsAnnouncement, setCmsAnnouncement] = useState("");
+  const [adminMessage, setAdminMessage] = useState("");
   const [profileMessage, setProfileMessage] = useState("");
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => readLocalArray<string>(FAVORITES_KEY));
   const [readingHistory, setReadingHistory] = useState<ReadingRecord[]>(() => readLocalArray<ReadingRecord>(HISTORY_KEY));
@@ -590,11 +598,8 @@ export default function App() {
 
       <section className="hero">
         <p className="eyebrow">SEBUAH RUANG UNTUK CERITA</p>
-        <h1>Setiap cerita<br /><em>layak punya tempat.</em></h1>
-        <p className="intro">
-          Tempat untuk membaca perlahan, menulis dengan leluasa,
-          dan menemukan cerita yang terasa dekat.
-        </p>
+        <h1>{cmsHeroTitle}<br /><em>{cmsHeroAccent}</em></h1>
+        <p className="intro">{cmsHeroIntro}</p>
         <div className="hero-actions">
           <a className="primary-button" href="#studio">Mulai menulis</a>
           <span className="safe-note">Pratinjau pengembangan · memakai data fiktif</span>
@@ -695,7 +700,7 @@ export default function App() {
                     <span>{Object.values(ratings[work.id] ?? {}).length ? (Object.values(ratings[work.id] ?? {}).reduce((sum, score) => sum + score, 0) / Object.values(ratings[work.id] ?? {}).length).toFixed(1) : "—"}</span>
                   </div>
                   <div className="comment-list">
-                    {(communityComments.filter((comment) => comment.workId === work.id && !comment.parentId)).map((comment) => (
+                    {(communityComments.filter((comment) => comment.workId === work.id && !comment.parentId && !comment.hidden)).map((comment) => (
                       <div className="community-comment" key={comment.id}>
                         <div className="comment-meta"><strong>{comment.authorName}</strong><span>{new Date(comment.createdAt).toLocaleDateString("id-ID")}</span></div>
                         <p>{comment.content}</p>
@@ -703,7 +708,7 @@ export default function App() {
                           <button type="button" onClick={() => { if (requireCommunityAccount()) setReplyTo(replyTo === comment.id ? null : comment.id); }}>Balas</button>
                           {account?.id !== comment.authorId && <button type="button" onClick={() => reportCommunityComment(comment.id)}>Laporkan</button>}
                         </div>
-                        {communityComments.filter((reply) => reply.parentId === comment.id).map((reply) => <div className="community-reply" key={reply.id}><div className="comment-meta"><strong>{reply.authorName}</strong><span>Balasan</span></div><p>{reply.content}</p></div>)}
+                        {communityComments.filter((reply) => reply.parentId === comment.id && !reply.hidden).map((reply) => <div className="community-reply" key={reply.id}><div className="comment-meta"><strong>{reply.authorName}</strong><span>Balasan</span></div><p>{reply.content}</p></div>)}
                         {replyTo === comment.id && <div className="reply-form"><textarea className="studio-input" rows={2} maxLength={600} value={replyInputs[comment.id] ?? ""} onChange={(event) => setReplyInputs((current) => ({ ...current, [comment.id]: event.target.value }))} placeholder="Tulis balasan…" /><button type="button" className="reader-link" onClick={() => addCommunityComment(work.id, comment.id)}>Kirim balasan</button></div>}
                       </div>
                     ))}
@@ -915,6 +920,35 @@ export default function App() {
         </div>
         {reviewMode && <p className="studio-disclaimer">Simulasi keputusan Admin untuk pengujian antarmuka saja. Ini bukan autentikasi Admin dan tidak menerbitkan karya ke publik.</p>}
       </section>
+
+
+      {adminPortalOpen && (
+        <section className="luxury-admin" aria-label="Pratinjau Portal Owner RuangTeduh">
+          <div className="luxury-admin-top">
+            <div><p className="eyebrow">RUANGTEDUH · OWNER CONSOLE</p><h2>Portal Pengelola.</h2><p>Pratinjau antarmuka Luxury Edition untuk satu akun Owner.</p></div>
+            <button type="button" className="account-chip" onClick={() => setAdminPortalOpen(false)}>Tutup portal</button>
+          </div>
+          <div className="admin-preview-warning">PRATINJAU DEVELOPMENT — belum dilindungi autentikasi Owner dan belum terhubung ke database.</div>
+          <div className="luxury-admin-layout">
+            <nav className="admin-sidebar" aria-label="Menu portal Owner">
+              <button type="button" className={adminTab === "overview" ? "active" : ""} onClick={() => setAdminTab("overview")}>Ringkasan</button>
+              <button type="button" className={adminTab === "publication" ? "active" : ""} onClick={() => setAdminTab("publication")}>Antrean karya</button>
+              <button type="button" className={adminTab === "community" ? "active" : ""} onClick={() => setAdminTab("community")}>Moderasi komunitas</button>
+              <button type="button" className={adminTab === "homepage" ? "active" : ""} onClick={() => setAdminTab("homepage")}>Konten beranda</button>
+              <button type="button" className={adminTab === "settings" ? "active" : ""} onClick={() => setAdminTab("settings")}>Pengaturan</button>
+            </nav>
+            <div className="admin-workspace">
+              {adminTab === "overview" && <div><p className="eyebrow">OVERVIEW</p><h3>Selamat datang, Penjaga Ruang.</h3><div className="admin-stat-grid"><article><span>Antrean tinjauan</span><strong>{submissions.filter(item => item.status === "pending").length}</strong></article><article><span>Laporan komunitas</span><strong>{communityReports.length}</strong></article><article><span>Komentar tersimpan</span><strong>{communityComments.length}</strong></article><article><span>Draf lokal</span><strong>{drafts.length}</strong></article></div><p className="admin-workspace-note">Angka berasal dari data simulasi pada browser ini, bukan statistik anggota sebenarnya.</p></div>}
+              {adminTab === "publication" && <div><p className="eyebrow">PUBLICATION DESK</p><h3>Antrean penerbitan.</h3>{submissions.filter(item => item.status === "pending").length === 0 ? <p className="empty-drafts">Tidak ada karya menunggu tinjauan.</p> : submissions.filter(item => item.status === "pending").map(item => <article className="admin-queue-card" key={item.id}><div><strong>{item.title}</strong><p>{item.authorPenName} · {item.category}</p></div><div className="review-actions"><button type="button" className="review-approve" onClick={() => { decideSubmission(item.id, "approved"); setAdminMessage("Persetujuan dicatat di simulasi."); }}>Setujui</button><button type="button" className="review-request" onClick={() => { decideSubmission(item.id, "changes_requested"); setAdminMessage("Permintaan revisi dicatat di simulasi."); }}>Minta revisi</button></div></article>)}</div>}
+              {adminTab === "community" && <div><p className="eyebrow">COMMUNITY SAFETY</p><h3>Moderasi percakapan.</h3>{communityReports.length === 0 && <p className="empty-drafts">Belum ada laporan komentar.</p>}{communityReports.map(report => { const comment = communityComments.find(item => item.id === report.commentId); return <article className="admin-queue-card" key={report.id}><div><strong>{comment?.authorName ?? "Komentar dihapus"}</strong><p>{comment?.content ?? "Konten tidak tersedia"}</p></div>{comment && <div className="review-actions"><button type="button" className="review-request" onClick={() => { setCommunityComments(current => current.map(item => item.id === comment.id ? { ...item, hidden: !item.hidden } : item)); setAdminMessage(comment.hidden ? "Komentar ditampilkan kembali." : "Komentar disembunyikan."); }}>{comment.hidden ? "Pulihkan" : "Sembunyikan"}</button><button type="button" className="review-request" onClick={() => { setCommunityComments(current => current.filter(item => item.id !== comment.id)); setCommunityReports(current => current.filter(item => item.commentId !== comment.id)); setAdminMessage("Komentar dihapus dari simulasi."); }}>Hapus</button></div>}</article>; })}</div>}
+              {adminTab === "homepage" && <form className="admin-cms-form" onSubmit={event => { event.preventDefault(); setAdminMessage("Konten beranda diperbarui untuk pratinjau browser ini."); }}><p className="eyebrow">HOMEPAGE STUDIO</p><h3>Atur pesan utama beranda.</h3><label>Judul utama<input className="studio-input" value={cmsHeroTitle} onChange={event => setCmsHeroTitle(event.target.value)} maxLength={48} /></label><label>Kalimat aksen<input className="studio-input" value={cmsHeroAccent} onChange={event => setCmsHeroAccent(event.target.value)} maxLength={60} /></label><label>Deskripsi<textarea className="studio-input" value={cmsHeroIntro} onChange={event => setCmsHeroIntro(event.target.value)} maxLength={240} rows={3} /></label><label>Pengumuman<textarea className="studio-input" value={cmsAnnouncement} onChange={event => setCmsAnnouncement(event.target.value)} maxLength={500} rows={3} placeholder="Tulis pengumuman untuk pratinjau…" /></label><button type="submit" className="primary-button">Simpan pratinjau</button>{cmsAnnouncement && <p className="admin-announcement-preview"><strong>Pratinjau pengumuman:</strong> {cmsAnnouncement}</p>}</form>}
+              {adminTab === "settings" && <div><p className="eyebrow">SYSTEM SETTINGS</p><h3>Pengaturan sistem.</h3><div className="admin-setting-row"><div><strong>Mode pemeliharaan</strong><p>Belum terhubung ke layanan produksi.</p></div><span className="status-pill status-pending">Belum terhubung</span></div><div className="admin-setting-row"><div><strong>Pengalaman audio</strong><p>Profil pilihan: {audioMode.replaceAll("-", " ")}.</p></div><span className="status-pill status-approved">Pratinjau lokal</span></div><div className="admin-setting-row"><div><strong>Database & backup</strong><p>Integrasi dan pemulihan disiapkan setelah backend Development siap.</p></div><span className="status-pill status-pending">Belum terhubung</span></div></div>}
+              {adminMessage && <p className="admin-feedback" role="status">{adminMessage}</p>}
+            </div>
+          </div>
+        </section>
+      )}
+      <div className="admin-preview-launch"><button type="button" className="account-chip" onClick={() => { setAdminPortalOpen(value => !value); setAdminTab("overview"); }}>{adminPortalOpen ? "Tutup pratinjau Owner" : "Pratinjau Portal Owner"}</button></div>
 
       <footer className="footer">
         <span>RuangTeduh 2.0</span>
