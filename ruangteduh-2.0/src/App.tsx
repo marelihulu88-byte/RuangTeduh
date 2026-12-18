@@ -177,6 +177,13 @@ export default function App() {
     setReadingHistory((current) => [{ workId: readingWorkId, lastPage: safePage, lastReadAt: new Date().toISOString() }, ...current.filter((item) => item.workId !== readingWorkId)]);
   };
 
+  const openReaderAtPage = (workId: string, page: number) => {
+    const now = new Date().toISOString();
+    setReadingWorkId(workId);
+    setReadingPage(page);
+    setReadingHistory((current) => [{ workId, lastPage: page, lastReadAt: now }, ...current.filter((item) => item.workId !== workId)]);
+  };
+
   const toggleFavorite = (workId: string) => {
     setFavoriteIds((current) => current.includes(workId) ? current.filter((id) => id !== workId) : [workId, ...current]);
   };
@@ -235,7 +242,6 @@ export default function App() {
       return;
     }
     const now = new Date().toISOString();
-    const draftId = activeDraftId ?? `draft-${Date.now()}`;
     const submission: LocalSubmission = {
       id: `submission-${Date.now()}`,
       title: title.trim(),
@@ -456,7 +462,7 @@ export default function App() {
             {bookmarks.length === 0 && <p className="empty-drafts">Tandai halaman saat membaca untuk kembali nanti.</p>}
             {bookmarks.map((mark) => {
               const work = works.find((item) => item.id === mark.workId);
-              return work ? <button type="button" className="library-item" key={`${mark.workId}-${mark.page}`} onClick={() => { openReader(mark.workId); setReadingPage(mark.page); }}><strong>{work.title}</strong><span>Halaman {mark.page + 1} →</span></button> : null;
+              return work ? <button type="button" className="library-item" key={`${mark.workId}-${mark.page}`} onClick={() => openReaderAtPage(mark.workId, mark.page)}><strong>{work.title}</strong><span>Halaman {mark.page + 1} →</span></button> : null;
             })}
           </div>
         </div>
@@ -469,6 +475,13 @@ export default function App() {
               <div><p className="eyebrow">RUANG BACA</p><h2 id="reader-title">{readingWork.title}</h2></div>
               <button type="button" className="reader-close" aria-label="Tutup pembaca" onClick={() => setReadingWorkId(null)}>×</button>
             </header>
+            <div className="reader-cover">
+              <span className="reader-cover-mark">rt</span>
+              <p className="reader-cover-kicker">RUANGTEDUH · EDISI DIGITAL</p>
+              <h3>{readingWork.title}</h3>
+              <p>Oleh {authors.find((item) => item.id === readingWork.authorId)?.penName ?? "Penulis RuangTeduh"}</p>
+              <span className="reader-cover-bottom">{readingWork.category} · {readingWork.mood}</span>
+            </div>
             <div className="reader-book">
               <div className="reader-book-meta">{readingWork.category} · {readingWork.mood}</div>
               <div className="reader-page" style={{ fontSize: `${readerFontSize}px` }}>
@@ -485,6 +498,7 @@ export default function App() {
               <button type="button" className="reader-control" onClick={toggleBookmark}>{bookmarks.some((item) => item.workId === readingWork.id && item.page === readingPage) ? "Hapus penanda" : "Tandai halaman"}</button>
               <span>Posisi bacaan disimpan otomatis di perangkat ini.</span>
             </div>
+            <p className="reader-disclaimer">Pratinjau reader Development. Penomoran halaman dihitung otomatis dari naskah contoh.</p>
           </section>
         </div>
       )}
