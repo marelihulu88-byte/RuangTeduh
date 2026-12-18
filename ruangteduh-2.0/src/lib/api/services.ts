@@ -199,6 +199,27 @@ export function getPublicWork(workId: string): Promise<PublicWorkDetail> {
   return apiRequest<PublicWorkDetail>(`/api/v1/public/works/${encodeURIComponent(workId)}`);
 }
 
+export interface OwnerModerationItem {
+  id: string;
+  title: string;
+  category: string;
+  mood: string;
+  content: string;
+  authorName: string;
+  submittedAt: string;
+}
+
+export function getOwnerModerationQueue(): Promise<{ items: OwnerModerationItem[]; total: number }> {
+  return apiRequest<{ items: OwnerModerationItem[]; total: number }>("/api/v1/admin/moderation/queue");
+}
+
+export function decideOwnerModeration(input: { id: string; decision: "approve" | "request_changes" | "reject"; note?: string }): Promise<{ id: string; decision: string; status: string; visibility: string; decidedAt: string }> {
+  return apiRequest<{ id: string; decision: string; status: string; visibility: string; decidedAt: string }>("/api/v1/admin/moderation/decision", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 export interface WriterDraftDto {
   id: string;
   title: string;
