@@ -414,3 +414,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
 .mood-archive-preview article { padding:10px; border-radius:9px; background:#f5f0e8; }
 .mood-archive-preview time { color:#a39a8f; font-size:9px; }
 .mood-archive-preview p { margin:5px 0 0; color:#68717b; font:13px/1.5 Georgia,serif; }
+
+.audio-mix-toggle { display:flex; align-items:center; gap:9px; margin:4px 0 16px; color:#77736d; font-size:10px; cursor:pointer; }
+.audio-mix-toggle input { width:15px; height:15px; accent-color:#a87556; }
