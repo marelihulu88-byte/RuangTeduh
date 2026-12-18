@@ -692,7 +692,7 @@ export default function App() {
             <div>
               <p className="eyebrow">AKUN RUANGTEDUH</p>
               <h2>{authMode === "register" ? "Buat ruang untuk ceritamu." : "Selamat datang kembali."}</h2>
-              <p className="auth-caption">Simulasi akun khusus Development — belum terhubung ke server.</p>
+              <p className="auth-caption">Akun Development terhubung ke server. Verifikasi email diperlukan sebelum masuk.</p>
             </div>
             <button type="button" className="auth-close" aria-label="Tutup" onClick={() => setAuthOpen(false)}>×</button>
           </div>
@@ -710,11 +710,11 @@ export default function App() {
             <label className="field-label" htmlFor="auth-email">Email</label>
             <input id="auth-email" type="email" autoComplete="email" className="studio-input" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} required placeholder="nama@email.com" />
             <label className="field-label" htmlFor="auth-password">Kata sandi</label>
-            <input id="auth-password" type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} className="studio-input" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} required minLength={8} placeholder="Minimal 8 karakter" />
+            <input id="auth-password" type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} className="studio-input" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} required minLength={10} maxLength={128} placeholder="Minimal 10 karakter" />
             {authMessage && <p className="auth-error" role="alert">{authMessage}</p>}
-            <button type="submit" className="primary-button auth-submit">{authMode === "register" ? "Buat akun uji coba" : "Masuk ke akun uji coba"}</button>
+            <button type="submit" className="primary-button auth-submit">{authMode === "register" ? "Buat akun" : "Masuk"}</button>
           </form>
-          <p className="auth-footnote">Jangan gunakan kata sandi asli. Data akun uji coba hanya berada di memori halaman ini dan hilang saat halaman dimuat ulang.</p>
+          <p className="auth-footnote">Jangan gunakan kata sandi asli. Gunakan email yang dapat kamu akses untuk menerima tautan verifikasi. Gunakan kata sandi khusus Development, bukan kata sandi akun penting.</p>
         </section>
       )}
 
