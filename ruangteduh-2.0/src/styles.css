@@ -157,3 +157,31 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
   .auth-panel { margin-top: 14px; }
   .member-welcome { padding: 19px; }
 }
+
+
+/* Author profile and review workflow */
+.profile-panel { margin-top: 14px; }
+.profile-bio { min-height: 100px; resize: vertical; }
+.profile-summary { align-items: center; }
+.profile-private { display: inline-block; color: #9b795f; font-size: 10px; margin-top: 12px; }
+.editor-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(38,54,74,.1); }
+.editor-actions > span { color: #85817a; font-size: 10px; line-height: 1.6; }
+.moderation-section { padding: 28px 0 90px; border-top: 1px solid rgba(38,54,74,.12); }
+.submission-list { display: grid; gap: 12px; }
+.submission-card { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 20px 22px; border: 1px solid rgba(38,54,74,.12); border-radius: 16px; background: rgba(255,255,255,.5); }
+.submission-main { min-width: 0; }
+.submission-main h3 { font: 400 22px Georgia, serif; color: var(--navy); margin: 10px 0 6px; overflow-wrap: anywhere; }
+.submission-main p { color: #85817a; font-size: 11px; line-height: 1.6; margin: 0; }
+.submission-main .review-note { color: #9b795f; margin-top: 9px; }
+.status-pill { display: inline-flex; padding: 5px 9px; border-radius: 99px; font-size: 9px; letter-spacing: .04em; background: #eee8df; color: #786d62; }
+.status-approved { background: #e5eee5; color: #55735a; }
+.status-changes_requested { background: #f6e9df; color: #98664d; }
+.review-actions { display: flex; flex: 0 0 auto; gap: 8px; }
+.review-actions button { border: 1px solid #d9c7a5; border-radius: 99px; padding: 9px 12px; background: transparent; color: var(--navy); font-size: 10px; cursor: pointer; }
+.review-actions .review-approve { background: var(--navy); border-color: var(--navy); color: #fffaf2; }
+.review-actions button:hover { transform: translateY(-1px); }
+@media (max-width: 620px) {
+  .submission-card { align-items: flex-start; flex-direction: column; }
+  .review-actions { flex-wrap: wrap; }
+  .editor-actions { align-items: flex-start; flex-direction: column; }
+}
