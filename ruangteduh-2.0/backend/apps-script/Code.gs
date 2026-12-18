@@ -725,12 +725,18 @@ function headerMap_(headers) {
 }
 
 function hashPassword_(password, salt) {
+  // PBKDF2-HMAC-SHA256, one 256-bit output block.
   var key = Utilities.newBlob(String(password)).getBytes();
-  var value = Utilities.computeHmacSha256Signature(String(salt), key);
+  var saltBytes = Utilities.newBlob(String(salt) + "\\x00\\x00\\x00\\x01").getBytes();
+  var u = Utilities.computeHmacSha256Signature(saltBytes, key);
+  var result = u.map(function(byte) { return (byte + 256) % 256; });
   for (var i = 1; i < RT2_AUTH.passwordIterations; i++) {
-    value = Utilities.computeHmacSha256Signature(bytesToHex_(value), key);
+    u = Utilities.computeHmacSha256Signature(u, key);
+    for (var j = 0; j < result.length; j++) {
+      result[j] ^= (u[j] + 256) % 256;
+    }
   }
-  return bytesToHex_(value);
+  return bytesToHex_(result);
 }
 
 function sha256Hex_(value) {
@@ -808,4 +814,12 @@ function clearLoginFailures_(ss, email) {
   for (var i = values.length - 1; i >= 1; i--) {
     if (String(values[i][0]) === key) sheet.deleteRow(i + 1);
   }
+}
+
+
+/** Run once from the Apps Script editor to authorize email verification delivery. */
+function authorizeDevelopmentMail_() {
+  var remaining = MailApp.getRemainingDailyQuota();
+  Logger.log("Development email service authorized; remaining recipients today: " + remaining);
+  return remaining;
 }
