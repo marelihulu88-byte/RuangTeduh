@@ -21,6 +21,45 @@ type LocalSubmission = LocalDraft & {
 
 const DRAFT_KEY = "ruangteduh-2-dev-writer-drafts";
 const SUBMISSION_KEY = "ruangteduh-2-dev-submissions";
+const FAVORITES_KEY = "ruangteduh-2-dev-favorites";
+const HISTORY_KEY = "ruangteduh-2-dev-reading-history";
+const BOOKMARKS_KEY = "ruangteduh-2-dev-bookmarks";
+
+type ReadingRecord = { workId: string; lastPage: number; lastReadAt: string };
+type BookmarkRecord = { workId: string; page: number; createdAt: string };
+
+function readLocalArray<T,>(key: string): T[] {
+  if (!import.meta.env.DEV || typeof window === "undefined") return [];
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value as T[] : [];
+  } catch { return []; }
+}
+
+function paginateContent(content: string, limit = 1050): string[] {
+  const paragraphs = content.split(/\\n\\s*\\n/).map((part) => part.trim()).filter(Boolean);
+  const pages: string[] = [];
+  let page = "";
+  for (const paragraph of paragraphs.length ? paragraphs : [content]) {
+    let remaining = paragraph;
+    while (remaining.length > limit) {
+      const cut = remaining.lastIndexOf(" ", limit);
+      const point = cut > limit * 0.55 ? cut : limit;
+      const segment = remaining.slice(0, point).trim();
+      if (page) { pages.push(page); page = ""; }
+      pages.push(segment);
+      remaining = remaining.slice(point).trim();
+    }
+    if ((page + "\\n\\n" + remaining).trim().length > limit && page) {
+      pages.push(page);
+      page = remaining;
+    } else {
+      page = [page, remaining].filter(Boolean).join("\\n\\n");
+    }
+  }
+  if (page) pages.push(page);
+  return pages.length ? pages : ["Belum ada isi untuk karya ini."];
+}
 const atmospheres = [
   { name: "Golden Afternoon", note: "Hangat seperti cahaya sore", tone: "afternoon" },
   { name: "Purple Sunset", note: "Lembut menjelang senja", tone: "sunset" },
@@ -63,6 +102,12 @@ export default function App() {
   const [profileBio, setProfileBio] = useState("");
   const [reviewMode, setReviewMode] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => readLocalArray<string>(FAVORITES_KEY));
+  const [readingHistory, setReadingHistory] = useState<ReadingRecord[]>(() => readLocalArray<ReadingRecord>(HISTORY_KEY));
+  const [bookmarks, setBookmarks] = useState<BookmarkRecord[]>(() => readLocalArray<BookmarkRecord>(BOOKMARKS_KEY));
+  const [readingWorkId, setReadingWorkId] = useState<string | null>(null);
+  const [readingPage, setReadingPage] = useState(0);
+  const [readerFontSize, setReaderFontSize] = useState(18);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authOpen, setAuthOpen] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
@@ -70,7 +115,10 @@ export default function App() {
   const [penName, setPenName] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const works = getPublicDevelopmentWorks();
-  const { authors } = getDevelopmentDataset();
+  const { authors, revisions } = getDevelopmentDataset();
+  const readingWork = works.find((work) => work.id === readingWorkId) ?? null;
+  const readingRevision = readingWork ? revisions.find((revision) => revision.id === readingWork.publishedRevisionId) : null;
+  const readerPages = readingRevision ? paginateContent(readingRevision.content) : [];
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -85,6 +133,15 @@ export default function App() {
     if (!import.meta.env.DEV) return;
     try { window.localStorage.setItem(SUBMISSION_KEY, JSON.stringify(submissions)); } catch { /* local preview only */ }
   }, [submissions]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    try {
+      window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoriteIds));
+      window.localStorage.setItem(HISTORY_KEY, JSON.stringify(readingHistory));
+      window.localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+    } catch { /* development-only reading data */ }
+  }, [favoriteIds, readingHistory, bookmarks]);
 
   useEffect(() => {
     if (!title.trim() && !body.trim()) return;
@@ -103,6 +160,34 @@ export default function App() {
     }, 700);
     return () => window.clearTimeout(timeout);
   }, [title, category, mood, body, activeDraftId]);
+
+  const openReader = (workId: string, resume = false) => {
+    const record = readingHistory.find((item) => item.workId === workId);
+    const startPage = resume && record ? record.lastPage : 0;
+    setReadingWorkId(workId);
+    setReadingPage(startPage);
+    const now = new Date().toISOString();
+    setReadingHistory((current) => [{ workId, lastPage: startPage, lastReadAt: now }, ...current.filter((item) => item.workId !== workId)]);
+  };
+
+  const updateReadingPage = (nextPage: number) => {
+    if (!readingWorkId) return;
+    const safePage = Math.max(0, Math.min(nextPage, Math.max(0, readerPages.length - 1)));
+    setReadingPage(safePage);
+    setReadingHistory((current) => [{ workId: readingWorkId, lastPage: safePage, lastReadAt: new Date().toISOString() }, ...current.filter((item) => item.workId !== readingWorkId)]);
+  };
+
+  const toggleFavorite = (workId: string) => {
+    setFavoriteIds((current) => current.includes(workId) ? current.filter((id) => id !== workId) : [workId, ...current]);
+  };
+
+  const toggleBookmark = () => {
+    if (!readingWorkId) return;
+    const exists = bookmarks.some((item) => item.workId === readingWorkId && item.page === readingPage);
+    setBookmarks((current) => exists
+      ? current.filter((item) => !(item.workId === readingWorkId && item.page === readingPage))
+      : [...current, { workId: readingWorkId, page: readingPage, createdAt: new Date().toISOString() }]);
+  };
 
   const submitAuth = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -335,11 +420,74 @@ export default function App() {
                 <h3>{work.title}</h3>
                 <p className="story-summary">{work.summary}</p>
                 <p className="story-author">Oleh {author?.penName ?? "Penulis RuangTeduh"}</p>
+                <div className="story-actions">
+                  <button type="button" className="reader-link" onClick={() => openReader(work.id)}>Baca karya</button>
+                  <button type="button" className={`favorite-button ${favoriteIds.includes(work.id) ? "is-favorite" : ""}`} aria-pressed={favoriteIds.includes(work.id)} onClick={() => toggleFavorite(work.id)}>{favoriteIds.includes(work.id) ? "♥ Tersimpan" : "♡ Favorit"}</button>
+                </div>
               </article>
             );
           })}
         </div>
       </section>
+
+      <section className="library-section" aria-labelledby="library-title">
+        <div className="section-heading">
+          <div><p className="eyebrow">RUANG BACA PRIBADI</p><h2 id="library-title">Perpustakaanmu.</h2><p className="section-note">Favorit, riwayat membaca, dan penanda halaman tersimpan di browser ini.</p></div>
+        </div>
+        <div className="library-grid">
+          <div className="library-panel">
+            <h3><span>Favorit</span><span>{favoriteIds.length}</span></h3>
+            {favoriteIds.length === 0 && <p className="empty-drafts">Belum ada karya favorit. Simpan karya dari jendela cerita.</p>}
+            {favoriteIds.map((id) => {
+              const work = works.find((item) => item.id === id);
+              return work ? <button type="button" className="library-item" key={id} onClick={() => openReader(id)}><strong>{work.title}</strong><span>Buka bacaan →</span></button> : null;
+            })}
+          </div>
+          <div className="library-panel">
+            <h3><span>Terakhir dibaca</span><span>{readingHistory.length}</span></h3>
+            {readingHistory.length === 0 && <p className="empty-drafts">Riwayat bacaanmu akan muncul di sini.</p>}
+            {readingHistory.slice(0, 5).map((record) => {
+              const work = works.find((item) => item.id === record.workId);
+              return work ? <button type="button" className="library-item" key={record.workId} onClick={() => openReader(record.workId, true)}><strong>{work.title}</strong><span>Lanjut halaman {record.lastPage + 1} →</span></button> : null;
+            })}
+          </div>
+          <div className="library-panel">
+            <h3><span>Penanda halaman</span><span>{bookmarks.length}</span></h3>
+            {bookmarks.length === 0 && <p className="empty-drafts">Tandai halaman saat membaca untuk kembali nanti.</p>}
+            {bookmarks.map((mark) => {
+              const work = works.find((item) => item.id === mark.workId);
+              return work ? <button type="button" className="library-item" key={`${mark.workId}-${mark.page}`} onClick={() => { openReader(mark.workId); setReadingPage(mark.page); }}><strong>{work.title}</strong><span>Halaman {mark.page + 1} →</span></button> : null;
+            })}
+          </div>
+        </div>
+      </section>
+
+      {readingWork && (
+        <div className="reader-overlay" role="dialog" aria-modal="true" aria-labelledby="reader-title">
+          <section className="reader-window">
+            <header className="reader-toolbar">
+              <div><p className="eyebrow">RUANG BACA</p><h2 id="reader-title">{readingWork.title}</h2></div>
+              <button type="button" className="reader-close" aria-label="Tutup pembaca" onClick={() => setReadingWorkId(null)}>×</button>
+            </header>
+            <div className="reader-book">
+              <div className="reader-book-meta">{readingWork.category} · {readingWork.mood}</div>
+              <div className="reader-page" style={{ fontSize: `${readerFontSize}px` }}>
+                {readerPages.length ? readerPages[readingPage] : "Naskah belum tersedia untuk pratinjau."}
+              </div>
+              <div className="reader-page-number">{readingPage + 1} / {Math.max(1, readerPages.length)}</div>
+            </div>
+            <div className="reader-controls">
+              <button type="button" className="reader-control" disabled={readingPage === 0} onClick={() => updateReadingPage(readingPage - 1)}>← Sebelumnya</button>
+              <div className="font-controls"><button type="button" aria-label="Perkecil huruf" disabled={readerFontSize <= 15} onClick={() => setReaderFontSize((size) => Math.max(15, size - 1))}>A−</button><span>{readerFontSize}px</span><button type="button" aria-label="Perbesar huruf" disabled={readerFontSize >= 25} onClick={() => setReaderFontSize((size) => Math.min(25, size + 1))}>A+</button></div>
+              <button type="button" className="reader-control" disabled={readingPage >= readerPages.length - 1} onClick={() => updateReadingPage(readingPage + 1)}>Berikutnya →</button>
+            </div>
+            <div className="reader-bottom">
+              <button type="button" className="reader-control" onClick={toggleBookmark}>{bookmarks.some((item) => item.workId === readingWork.id && item.page === readingPage) ? "Hapus penanda" : "Tandai halaman"}</button>
+              <span>Posisi bacaan disimpan otomatis di perangkat ini.</span>
+            </div>
+          </section>
+        </div>
+      )}
 
       {account && (
         <section className="member-welcome">
