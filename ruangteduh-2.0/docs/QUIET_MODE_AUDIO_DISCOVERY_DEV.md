@@ -6,7 +6,8 @@
 - Closing the reader exits focus mode.
 
 ## Audio Experience
-- Four browser-generated sound profiles: Soft Piano (synthetic tones), Rain on Window (filtered noise), Forest Rain (band-passed noise), and Midnight Calm (low-frequency ambience).
+- Five browser-generated sound profiles: Golden Hour Piano (original synthetic tones, not the JVKE track), Soft Piano (synthetic tones), Rain on Window (filtered noise), Forest Rain (band-passed noise), and Midnight Calm (low-frequency ambience).
+- Optional gentle rain mix can be layered with the original piano-tone profile.
 - Audio starts only after an explicit user click; there is no autoplay.
 - Music-tone and nature-noise levels are independently adjustable.
 - Audio preferences are persisted locally only in Development mode.
