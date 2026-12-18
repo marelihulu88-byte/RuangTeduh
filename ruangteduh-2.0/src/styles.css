@@ -406,3 +406,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
 .reader-window:fullscreen { width:100vw; height:100vh; max-height:100vh; overflow:auto; border:0; border-radius:0; background:#e9dfd0; }
 .reader-window:fullscreen .reader-book { max-width:900px; }
 @media(max-width:600px) { .reader-toolbar-actions { width:100%; } .reader-toolbar-actions .reader-control { flex:1 1 auto; } .reader-chapter-title { font-size:19px; } }
+
+
+.mood-recommendation { display:inline-block; margin-top:8px; padding:0; border:0; background:transparent; color:#a87556; font-size:11px; text-align:left; cursor:pointer; }
+.mood-archive-preview { display:grid; gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid rgba(38,54,74,.1); }
+.mood-archive-preview > strong { color:var(--navy); font:15px Georgia,serif; }
+.mood-archive-preview article { padding:10px; border-radius:9px; background:#f5f0e8; }
+.mood-archive-preview time { color:#a39a8f; font-size:9px; }
+.mood-archive-preview p { margin:5px 0 0; color:#68717b; font:13px/1.5 Georgia,serif; }
