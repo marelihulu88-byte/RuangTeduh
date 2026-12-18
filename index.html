@@ -1189,6 +1189,12 @@
                                    class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
                         </div>
                     </div>
+                    <div class="pt-3 border-t border-slate-500/15 space-y-2">
+                        <label for="settingOwnerNotificationEmail" class="block text-xs font-medium text-lamp-200">Email Notifikasi Pemilik</label>
+                        <input id="settingOwnerNotificationEmail" type="email" placeholder="emailpemilik@gmail.com"
+                               class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-lamp-400/25 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
+                        <p class="text-[11px] text-slate-400">Alamat ini menerima pemberitahuan setiap ada pengguna baru mendaftar. Kata sandi dan hash kata sandi tidak pernah dikirim.</p>
+                    </div>
                     <button type="submit" class="btn-lamp px-6 py-2.5 rounded-xl font-medium text-sm">Simpan Perubahan Profil &amp; Kontak</button>
                 </form>
             </div>
@@ -1643,6 +1649,7 @@
         /* =========================================================
            1. DATA & STATUS APLIKASI (In-Memory State + Siap Cloudflare/Sheets)
            ========================================================= */
+        let ownerNotificationEmail = '';
         const ownerAccount = {
             id: 'admin-owner',
             username: 'ptrtgtrp',
@@ -2138,6 +2145,11 @@
                 }
                 if (Array.isArray(json.complaints)) {
                     complaints = json.complaints;
+                }
+                if (typeof json.ownerEmail === 'string') {
+                    ownerNotificationEmail = json.ownerEmail;
+                    const notificationEmailInput = byId('settingOwnerNotificationEmail');
+                    if (notificationEmailInput) notificationEmailInput.value = ownerNotificationEmail;
                 }
                 if (json.ownerProfile) {
                     ownerAccount.displayName = json.ownerProfile.displayName || ownerAccount.displayName;
@@ -3362,6 +3374,8 @@
             if (un) un.value = ownerAccount.username;
             if (np) np.value = '';
             if (ce) ce.value = ownerAccount.contactEmail;
+            const notificationEmailInput = byId('settingOwnerNotificationEmail');
+            if (notificationEmailInput) notificationEmailInput.value = ownerNotificationEmail;
             if (cwInput) cwInput.value = ownerAccount.contactWhatsapp;
             if (cfInput) cfInput.value = maintenanceState.cloudflareEndpoint;
             if (gInput) gInput.value = maintenanceState.googleClientId;
@@ -3776,7 +3790,15 @@
                     contactEmail: ownerAccount.contactEmail,
                     contactWhatsapp: ownerAccount.contactWhatsapp
                 });
-                showToast(profileSaved.ok ? 'Profil Admin & kontak pemilik berhasil disimpan.' : 'Profil berubah di tampilan, tetapi gagal disimpan ke database.', profileSaved.ok ? 'success' : 'error');
+                const notificationEmail = String((byId('settingOwnerNotificationEmail') && byId('settingOwnerNotificationEmail').value) || '').trim();
+                const emailSaved = await sendToCloudflare('update_owner_email', { email: notificationEmail });
+                if (emailSaved.ok) ownerNotificationEmail = notificationEmail;
+                showToast(
+                    profileSaved.ok && emailSaved.ok
+                        ? 'Profil dan email notifikasi berhasil disimpan.'
+                        : 'Sebagian pengaturan gagal disimpan. Periksa koneksi lalu coba lagi.',
+                    profileSaved.ok && emailSaved.ok ? 'success' : 'error'
+                );
             });
 
             // Kontrol Lagu & Audio Khusus Admin
