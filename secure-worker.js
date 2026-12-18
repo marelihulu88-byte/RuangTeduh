@@ -178,7 +178,8 @@ export default {
         }
 
         if (postAction === "admin_logout") {
-          const token = cookieValue(request, COOKIE_NAME);
+          const auth = request.headers.get("Authorization") || "";
+          const token = auth.startsWith("Bearer ") ? auth.slice(7) : cookieValue(request, COOKIE_NAME);
           if (token) await env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(await sha256(token)).run();
           return new Response(JSON.stringify({ ok: true }), {
             status: 200,
