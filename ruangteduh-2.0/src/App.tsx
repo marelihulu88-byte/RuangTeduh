@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
-import { getPublicWorks, getPublicWork } from "./lib/api/services";
+import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe } from "./lib/api/services";
 import type { AuthorProfile, Work, WorkRevision } from "./data/types";
 import { paginateContent } from "./lib/reader/pagination";
-import { loginDevelopmentAccount, registerDevelopmentAccount, type DevelopmentAccount } from "./data/mockAuth";
+import type { DevelopmentAccount } from "./data/mockAuth";
 
 type LocalDraft = {
   id: string;
@@ -220,6 +220,18 @@ export default function App() {
     const haystack = [work.title, work.summary, work.category, work.mood, author?.penName ?? "", revision?.content ?? ""].join(" ").toLocaleLowerCase("id-ID");
     return (!query || haystack.includes(query)) && (discoveryCategory === "Semua kategori" || work.category === discoveryCategory) && (discoveryMood === "Semua suasana" || work.mood === discoveryMood);
   });
+
+  useEffect(() => {
+    let active = true;
+    getAccountMe().then((remote) => {
+      if (!active) return;
+      const nextAccount: DevelopmentAccount = { id: remote.id, email: remote.email, penName: remote.penName, bio: remote.bio, role: "member" };
+      setAccount(nextAccount);
+      setProfilePenName(nextAccount.penName);
+      setProfileBio(nextAccount.bio);
+    }).catch(() => { /* No active Development session. */ });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -511,12 +523,18 @@ export default function App() {
       : [...current, { workId: readingWorkId, page: readingPage, createdAt: new Date().toISOString() }]);
   };
 
-  const submitAuth = (event: FormEvent<HTMLFormElement>) => {
+  const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setAuthMessage("Menghubungi layanan akun Development…");
     try {
-      const nextAccount = authMode === "register"
-        ? registerDevelopmentAccount({ email: authEmail, password: authPassword, penName })
-        : loginDevelopmentAccount(authEmail, authPassword);
+      if (authMode === "register") {
+        const result = await registerAccount({ email: authEmail, password: authPassword, penName });
+        setAuthPassword("");
+        setAuthMessage(result.message + " Periksa kotak masuk dan folder spam.");
+        return;
+      }
+      const result = await loginAccount({ email: authEmail, password: authPassword });
+      const nextAccount: DevelopmentAccount = { id: result.account.id, email: result.account.email, penName: result.account.penName, bio: result.account.bio, role: "member" };
       setAccount(nextAccount);
       setProfilePenName(nextAccount.penName);
       setProfileBio(nextAccount.bio);
