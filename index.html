@@ -1671,7 +1671,7 @@
             const response = await fetch(SECURE_AUTH_API, {
                 method: 'POST',
                 headers,
-                body: JSON.stringify({ action, ...payload })
+                body: JSON.stringify({ action, payload })
             });
             const data = await response.json().catch(() => ({}));
             if (!response.ok || data.ok === false) throw new Error(data.error || 'Permintaan Admin gagal.');
@@ -3800,7 +3800,7 @@
                         if (u !== 'ptrtgtrp') throw new Error('Username Admin adalah ptrtgtrp.');
                         result = await secureAdminRequest('admin_login', { username: u, password: p });
                     }
-                    setAdminSessionToken(result.token);
+                    setAdminSessionToken(result.token || '');
                     if (byId('adminSetupKey')) byId('adminSetupKey').value = '';
                     if (byId('adminLoginForm')) byId('adminLoginForm').reset();
                     setAdminSetupMode(false);
@@ -3832,7 +3832,9 @@
             });
 
             // Keluar akun Admin
-            on('logoutBtn', 'click', () => {
+            on('logoutBtn', 'click', async () => {
+                try { await secureAdminRequest('admin_logout', {}); } catch (_) {}
+                setAdminSessionToken('');
                 currentUser = null;
                 closeModal('ownerSettingsModal');
                 applyMaintenanceStateUI();
