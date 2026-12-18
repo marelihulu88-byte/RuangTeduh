@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
-import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe } from "./lib/api/services";
+import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft } from "./lib/api/services";
 import type { AuthorProfile, Work, WorkRevision } from "./data/types";
 import { paginateContent } from "./lib/reader/pagination";
 import type { DevelopmentAccount } from "./data/mockAuth";
@@ -128,7 +128,7 @@ export default function App() {
   const [category, setCategory] = useState("Cerita");
   const [mood, setMood] = useState("Golden Afternoon");
   const [body, setBody] = useState("");
-  const [saveMessage, setSaveMessage] = useState("Draf tersimpan hanya di perangkat ini");
+  const [saveMessage, setSaveMessage] = useState("Draf akun tersimpan di Spreadsheet Development");
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [account, setAccount] = useState<DevelopmentAccount | null>(null);
   const [submissions, setSubmissions] = useState<LocalSubmission[]>(readLocalSubmissions);
@@ -256,13 +256,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    try {
-      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(drafts));
-    } catch {
-      setSaveMessage("Penyimpanan lokal tidak tersedia di browser ini");
-    }
-  }, [drafts]);
+    if (!account) return;
+    let active = true;
+    setSaveMessage("Memuat draf dari Spreadsheet Development…");
+    getMyDrafts().then((result) => {
+      if (!active) return;
+      setDrafts(result.items);
+      setSaveMessage("Draf akun berhasil dimuat dari Spreadsheet");
+    }).catch(() => {
+      if (active) setSaveMessage("Draf gagal dimuat. Periksa koneksi lalu coba masuk kembali.");
+    });
+    return () => { active = false; };
+  }, [account?.id]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -333,22 +338,24 @@ export default function App() {
   }, [readingWorkId, readingPage, readerPages.length]);
 
   useEffect(() => {
-    if (!title.trim() && !body.trim()) return;
+    if (!account || (!title.trim() && !body.trim())) return;
     const timeout = window.setTimeout(() => {
-      const now = new Date().toISOString();
-      const id = activeDraftId ?? `draft-${Date.now()}`;
-      const next: LocalDraft = { id, title, category, mood, content: body, updatedAt: now };
-      setDrafts((current) => {
-        const existing = current.some((draft) => draft.id === id);
-        return existing
-          ? current.map((draft) => draft.id === id ? next : draft)
-          : [next, ...current];
-      });
-      if (!activeDraftId) setActiveDraftId(id);
-      setSaveMessage("Draf tersimpan di perangkat ini");
-    }, 700);
+      setSaveMessage("Menyimpan draf ke Spreadsheet…");
+      saveMyDraft({ id: activeDraftId ?? undefined, title, category, mood, content: body })
+        .then(({ draft }) => {
+          setActiveDraftId(draft.id);
+          setDrafts((current) => {
+            const exists = current.some((item) => item.id === draft.id);
+            return exists
+              ? current.map((item) => item.id === draft.id ? draft : item)
+              : [draft, ...current];
+          });
+          setSaveMessage("Tersimpan di Spreadsheet Development");
+        })
+        .catch(() => setSaveMessage("Draf belum tersimpan. Periksa koneksi lalu coba lagi."));
+    }, 900);
     return () => window.clearTimeout(timeout);
-  }, [title, category, mood, body, activeDraftId]);
+  }, [account?.id, title, category, mood, body, activeDraftId]);
 
   const toggleReaderFullscreen = async () => {
     try {
@@ -626,13 +633,22 @@ export default function App() {
     setCategory(draft.category);
     setMood(draft.mood);
     setBody(draft.content);
-    setSaveMessage("Draf dibuka dari penyimpanan lokal");
+    setSaveMessage("Draf dibuka dari Spreadsheet Development");
   };
 
-  const deleteDraft = (id: string) => {
-    setDrafts((current) => current.filter((draft) => draft.id !== id));
-    if (activeDraftId === id) startNewDraft();
-    setSaveMessage("Draf dihapus dari perangkat ini");
+  const deleteDraft = async (id: string) => {
+    if (!account) {
+      setSaveMessage("Masuk terlebih dahulu untuk menghapus draf akun.");
+      return;
+    }
+    try {
+      await deleteMyDraft(id);
+      setDrafts((current) => current.filter((draft) => draft.id !== id));
+      if (activeDraftId === id) startNewDraft();
+      setSaveMessage("Draf dihapus dari Spreadsheet Development");
+    } catch {
+      setSaveMessage("Draf belum berhasil dihapus. Coba lagi.");
+    }
   };
 
   return (
@@ -972,12 +988,12 @@ export default function App() {
             <p className="eyebrow">RUANG PRIBADI PENULIS</p>
             <h2 id="studio-title">Writer Studio.</h2>
             <p className="section-note">Tuliskan ide tanpa takut kehilangan draf.</p>
-            {!account && <p className="studio-disclaimer">Mode tamu: editor masih berupa simulasi lokal. Daftar akun uji coba untuk melihat alur anggota.</p>}
+            {!account && <p className="studio-disclaimer">Mode tamu: draf tidak disimpan ke akun. Masuk atau daftar untuk menyimpan tulisan ke Spreadsheet.</p>}
           </div>
           <button type="button" className="primary-button" onClick={startNewDraft}>+ Draf baru</button>
         </div>
         <div className="studio-layout">
-          <aside className="draft-sidebar" aria-label="Daftar draf lokal">
+          <aside className="draft-sidebar" aria-label="Daftar draf akun">
             <div className="draft-sidebar-heading">
               <strong>Draf saya</strong><span>{drafts.length}</span>
             </div>
@@ -995,7 +1011,7 @@ export default function App() {
           <div className="editor-panel">
             <div className="editor-topline">
               <span className="editor-status"><i /> {saveMessage}</span>
-              <span className="local-only">PENYIMPANAN LOKAL</span>
+              <span className="local-only">SPREADSHEET DEVELOPMENT</span>
             </div>
             <label className="field-label" htmlFor="draft-title">Judul karya</label>
             <input id="draft-title" className="studio-input title-input" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Beri judul pada ceritamu…" maxLength={120} />
@@ -1025,7 +1041,7 @@ export default function App() {
             </div>
           </div>
         </div>
-        <p className="studio-disclaimer">Fitur ini masih mode uji coba. Draf tersimpan di browser yang sedang digunakan, bukan di akun atau Spreadsheet.</p>
+        <p className="studio-disclaimer">Draf akun tersimpan di Spreadsheet Development dan dapat dibuka kembali setelah login. Pengiriman untuk moderasi akan diaktifkan pada tahap berikutnya.</p>
       </section>
 
       <section className="moderation-section" aria-labelledby="moderation-title">
