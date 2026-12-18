@@ -11,13 +11,30 @@ type LocalDraft = {
   updatedAt: string;
 };
 
+type LocalSubmission = LocalDraft & {
+  authorId: string;
+  authorPenName: string;
+  status: "pending" | "approved" | "changes_requested";
+  reviewNote: string;
+  submittedAt: string;
+};
+
 const DRAFT_KEY = "ruangteduh-2-dev-writer-drafts";
+const SUBMISSION_KEY = "ruangteduh-2-dev-submissions";
 const atmospheres = [
   { name: "Golden Afternoon", note: "Hangat seperti cahaya sore", tone: "afternoon" },
   { name: "Purple Sunset", note: "Lembut menjelang senja", tone: "sunset" },
   { name: "Midnight Blue", note: "Tenang di bawah langit malam", tone: "midnight" },
   { name: "Rainy Midnight", note: "Teduh bersama suara hujan", tone: "rain" }
 ];
+
+function readLocalSubmissions(): LocalSubmission[] {
+  if (!import.meta.env.DEV || typeof window === "undefined") return [];
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(SUBMISSION_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed as LocalSubmission[] : [];
+  } catch { return []; }
+}
 
 function readLocalDrafts(): LocalDraft[] {
   if (!import.meta.env.DEV || typeof window === "undefined") return [];
@@ -40,6 +57,12 @@ export default function App() {
   const [saveMessage, setSaveMessage] = useState("Draf tersimpan hanya di perangkat ini");
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [account, setAccount] = useState<DevelopmentAccount | null>(null);
+  const [submissions, setSubmissions] = useState<LocalSubmission[]>(readLocalSubmissions);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profilePenName, setProfilePenName] = useState("");
+  const [profileBio, setProfileBio] = useState("");
+  const [reviewMode, setReviewMode] = useState(false);
+  const [profileMessage, setProfileMessage] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authOpen, setAuthOpen] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
@@ -57,6 +80,11 @@ export default function App() {
       setSaveMessage("Penyimpanan lokal tidak tersedia di browser ini");
     }
   }, [drafts]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    try { window.localStorage.setItem(SUBMISSION_KEY, JSON.stringify(submissions)); } catch { /* local preview only */ }
+  }, [submissions]);
 
   useEffect(() => {
     if (!title.trim() && !body.trim()) return;
@@ -83,12 +111,71 @@ export default function App() {
         ? registerDevelopmentAccount({ email: authEmail, password: authPassword, penName })
         : loginDevelopmentAccount(authEmail, authPassword);
       setAccount(nextAccount);
+      setProfilePenName(nextAccount.penName);
+      setProfileBio(nextAccount.bio);
       setAuthPassword("");
       setAuthMessage("");
       setAuthOpen(false);
     } catch (error) {
       setAuthMessage(error instanceof Error ? error.message : "Tidak dapat memproses akun.");
     }
+  };
+
+  const saveProfile = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!account) return;
+    const cleanName = profilePenName.trim();
+    if (cleanName.length < 2 || cleanName.length > 40) {
+      setProfileMessage("Nama pena harus 2–40 karakter.");
+      return;
+    }
+    if (profileBio.length > 240) {
+      setProfileMessage("Bio maksimal 240 karakter.");
+      return;
+    }
+    setAccount({ ...account, penName: cleanName, bio: profileBio.trim() });
+    setProfileMessage("Profil diperbarui di sesi uji coba ini.");
+    setProfileOpen(false);
+  };
+
+  const submitCurrentWork = () => {
+    if (!account) {
+      setAuthOpen(true);
+      setAuthMode("register");
+      setAuthMessage("Daftar atau masuk terlebih dahulu untuk mengirim karya.");
+      return;
+    }
+    if (title.trim().length < 3 || body.trim().length < 30) {
+      setSaveMessage("Isi judul minimal 3 karakter dan tulisan minimal 30 karakter.");
+      return;
+    }
+    const now = new Date().toISOString();
+    const draftId = activeDraftId ?? `draft-${Date.now()}`;
+    const submission: LocalSubmission = {
+      id: `submission-${Date.now()}`,
+      title: title.trim(),
+      category,
+      mood,
+      content: body.trim(),
+      updatedAt: now,
+      authorId: account.id,
+      authorPenName: account.penName,
+      status: "pending",
+      reviewNote: "",
+      submittedAt: now,
+    };
+    setSubmissions((current) => [submission, ...current]);
+    setSaveMessage("Karya dikirim ke antrean moderasi Development.");
+  };
+
+  const decideSubmission = (id: string, decision: "approved" | "changes_requested") => {
+    setSubmissions((current) => current.map((item) =>
+      item.id === id ? {
+        ...item,
+        status: decision,
+        reviewNote: decision === "approved" ? "Disetujui dalam simulasi Development." : "Mohon perjelas alur dan rapikan penyuntingan sebelum dikirim ulang.",
+      } : item
+    ));
   };
 
   const signOut = () => {
@@ -131,9 +218,12 @@ export default function App() {
         <div className="header-actions">
           <span className="dev-label">2.0 · DEVELOPMENT</span>
           {account ? (
-            <button type="button" className="account-chip" onClick={signOut} title="Keluar dari akun uji coba">
-              {account.penName} · Keluar
-            </button>
+            <>
+              <button type="button" className="account-chip" onClick={() => setProfileOpen((open) => !open)}>Profil</button>
+              <button type="button" className="account-chip" onClick={signOut} title="Keluar dari akun uji coba">
+                {account.penName} · Keluar
+              </button>
+            </>
           ) : (
             <button type="button" className="account-chip" onClick={() => { setAuthOpen((open) => !open); setAuthMessage(""); }}>
               Masuk / Daftar
@@ -141,6 +231,24 @@ export default function App() {
           )}
         </div>
       </header>
+
+      {profileOpen && account && (
+        <section className="auth-panel profile-panel" aria-label="Pengaturan profil penulis">
+          <div className="auth-heading">
+            <div><p className="eyebrow">PROFIL PENULIS</p><h2>Identitas ceritamu.</h2><p className="auth-caption">Nama pena tampil untuk pembaca; email tetap privat.</p></div>
+            <button type="button" className="auth-close" aria-label="Tutup" onClick={() => setProfileOpen(false)}>×</button>
+          </div>
+          <form className="auth-form" onSubmit={saveProfile}>
+            <label className="field-label" htmlFor="profile-penname">Nama pena</label>
+            <input id="profile-penname" className="studio-input" value={profilePenName} onChange={(event) => setProfilePenName(event.target.value)} minLength={2} maxLength={40} required />
+            <label className="field-label" htmlFor="profile-bio">Bio singkat</label>
+            <textarea id="profile-bio" className="studio-input profile-bio" value={profileBio} onChange={(event) => setProfileBio(event.target.value)} maxLength={240} placeholder="Ceritakan sedikit tentang dirimu sebagai penulis…" />
+            <div className="editor-footer"><span>{profileBio.length}/240 karakter</span><span>Email privat: {account.email}</span></div>
+            {profileMessage && <p className="auth-caption" role="status">{profileMessage}</p>}
+            <button type="submit" className="primary-button auth-submit">Simpan profil</button>
+          </form>
+        </section>
+      )}
 
       {authOpen && !account && (
         <section className="auth-panel" aria-label="Akun anggota uji coba">
@@ -244,6 +352,13 @@ export default function App() {
         </section>
       )}
 
+      {account && (
+        <section className="member-welcome profile-summary">
+          <div><p className="eyebrow">PROFIL PENULIS</p><h2>{account.penName}</h2><p>{account.bio || "Bio belum ditambahkan."}</p><span className="profile-private">Email privat · {account.email}</span></div>
+          <button type="button" className="account-chip" onClick={() => setProfileOpen(true)}>Edit profil</button>
+        </section>
+      )}
+
       <section className="studio-section" id="studio" aria-labelledby="studio-title">
         <div className="section-heading">
           <div>
@@ -297,9 +412,40 @@ export default function App() {
               <span>{body.trim() ? body.trim().split(/\s+/).length : 0} kata</span>
               <span>Draf belum dikirim untuk moderasi</span>
             </div>
+            <div className="editor-actions">
+              <button type="button" className="primary-button" onClick={submitCurrentWork}>Kirim untuk ditinjau</button>
+              <span>Setelah dikirim, karya menunggu persetujuan sebelum dipublikasikan.</span>
+            </div>
           </div>
         </div>
         <p className="studio-disclaimer">Fitur ini masih mode uji coba. Draf tersimpan di browser yang sedang digunakan, bukan di akun atau Spreadsheet.</p>
+      </section>
+
+      <section className="moderation-section" aria-labelledby="moderation-title">
+        <div className="section-heading">
+          <div><p className="eyebrow">ALUR PENERBITAN</p><h2 id="moderation-title">Status karya & moderasi.</h2><p className="section-note">Karya baru tidak langsung tampil untuk umum.</p></div>
+          <button type="button" className="account-chip" onClick={() => setReviewMode((value) => !value)}>{reviewMode ? "Tutup simulasi Admin" : "Buka simulasi Admin"}</button>
+        </div>
+        <div className="submission-list">
+          {submissions.length === 0 && <p className="empty-drafts">Belum ada karya yang dikirim dari sesi uji coba ini.</p>}
+          {submissions.map((item) => (
+            <article className="submission-card" key={item.id}>
+              <div className="submission-main">
+                <span className={`status-pill status-${item.status}`}>{item.status === "pending" ? "Menunggu tinjauan" : item.status === "approved" ? "Disetujui (simulasi)" : "Perlu revisi"}</span>
+                <h3>{item.title}</h3>
+                <p>{item.category} · {item.mood} · Oleh {item.authorPenName}</p>
+                {item.reviewNote && <p className="review-note">{item.reviewNote}</p>}
+              </div>
+              {reviewMode && item.status === "pending" && (
+                <div className="review-actions">
+                  <button type="button" className="review-approve" onClick={() => decideSubmission(item.id, "approved")}>Setujui</button>
+                  <button type="button" className="review-request" onClick={() => decideSubmission(item.id, "changes_requested")}>Minta revisi</button>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+        {reviewMode && <p className="studio-disclaimer">Simulasi keputusan Admin untuk pengujian antarmuka saja. Ini bukan autentikasi Admin dan tidak menerbitkan karya ke publik.</p>}
       </section>
 
       <footer className="footer">
