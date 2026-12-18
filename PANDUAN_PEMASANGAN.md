@@ -12,6 +12,20 @@ Pastikan:
 
 **Penting:** kode backend baru belum aktif sampai langkah Deploy dilakukan. Jangan menghapus database atau tabel yang sudah ada.
 
+## Langkah tambahan — Buat tabel pembatas percobaan login
+
+Sebelum Deploy kode Worker terbaru, buka **D1 → ruangteduh-db → Console** lalu jalankan SQL ini satu kali:
+
+```sql
+CREATE TABLE IF NOT EXISTS auth_rate_limits (
+  bucket TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  window_started_at INTEGER NOT NULL
+);
+```
+
+Tabel ini menyimpan penghitung percobaan login/setup yang sudah di-hash, bukan alamat IP mentah atau kata sandi. Worker membatasi percobaan berulang dan memberi jeda sekitar 15 menit setelah lebih dari 10 percobaan dalam satu kombinasi alamat jaringan dan akun.
+
 ## Langkah 1 — Buka kode Worker
 
 1. Masuk ke Cloudflare.
