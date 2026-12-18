@@ -1,10 +1,11 @@
 export function paginateContent(content: string, limit = 1050): string[] {
   const safeLimit = Number.isFinite(limit) ? Math.max(120, Math.floor(limit)) : 1050;
-  const paragraphs = content.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
+  const normalizedContent = content.trim();
+  const paragraphs = normalizedContent.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
   const pages: string[] = [];
   let page = "";
 
-  for (const paragraph of paragraphs.length ? paragraphs : [content]) {
+  for (const paragraph of paragraphs.length ? paragraphs : [normalizedContent]) {
     let remaining = paragraph;
     while (remaining.length > safeLimit) {
       const cut = remaining.lastIndexOf(" ", safeLimit);
