@@ -228,12 +228,13 @@ export default {
         "/api/v1/auth/login": "login",
         "/api/v1/auth/logout": "logout",
         "/api/v1/studio/drafts": "save_draft",
-        "/api/v1/studio/drafts/delete": "delete_draft"
+        "/api/v1/studio/drafts/delete": "delete_draft",
+        "/api/v1/studio/drafts/submit": "submit_draft"
       };
       const action = routeActions[incoming.pathname] || "";
       if (!action) return jsonResponse(failure("NOT_FOUND", "Rute API Development tidak ditemukan.", requestId), 404, origin, allowedOrigin);
       if (action === "register") body.verificationOrigin = allowedOrigin;
-      if (action === "logout" || action === "save_draft" || action === "delete_draft") body.sessionToken = readSessionCookie(request);
+      if (action === "logout" || action === "save_draft" || action === "delete_draft" || action === "submit_draft") body.sessionToken = readSessionCookie(request);
       const payload = await callAppsScriptPost(env.APPS_SCRIPT_DEV_URL, action, body, requestId);
       if (!payload.ok) return authJsonResponse(payload, payload.error.code === "RATE_LIMITED" ? 429 : 400, origin, allowedOrigin);
       const headers = {};
