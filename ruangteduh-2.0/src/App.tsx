@@ -622,7 +622,7 @@ export default function App() {
             <label className="audio-volume"><span>Volume nada</span><input type="range" min="0" max="0.7" step="0.01" value={musicVolume} onChange={event=>setMusicVolume(Number(event.target.value))}/><output>{Math.round(musicVolume/0.7*100)}%</output></label>
             <label className="audio-volume"><span>Volume alam</span><input type="range" min="0" max="0.7" step="0.01" value={natureVolume} onChange={event=>setNatureVolume(Number(event.target.value))}/><output>{Math.round(natureVolume/0.7*100)}%</output></label>
           </div>
-          <div className="audio-actions"><button type="button" className="primary-button audio-play" onClick={()=>void toggleAmbientAudio()}>{audioPlaying?"Ⅱ Jeda suasana":"▶ Putar suasana"}</button><button type="button" className={`quiet-mode-button ${quietMode?"active":""}`} onClick={()=>setQuietMode(value=>!value)}>{quietMode?"Keluar Ruang Hening":"Masuk Ruang Hening"}</button>{audioPlaying&&<button type="button" className="audio-stop" onClick={stopAmbientAudio}>Matikan audio</button>}</div>
+          <div className="audio-actions"><button type="button" className="primary-button audio-play" onClick={()=>void toggleAmbientAudio()}>{audioPlaying?"Ⅱ Jeda suasana":"▶ Putar suasana"}</button><button type="button" className={`quiet-mode-button ${quietMode?"active":""}`} onClick={()=>readingWork ? setQuietMode(value=>!value) : setAudioMessage("Buka salah satu karya terlebih dahulu untuk masuk ke Ruang Hening.")}>{quietMode?"Keluar Ruang Hening":"Masuk Ruang Hening"}</button>{audioPlaying&&<button type="button" className="audio-stop" onClick={stopAmbientAudio}>Matikan audio</button>}</div>
           <p className="audio-status" role="status">{audioMessage}</p><p className="audio-legal-note">Ini bukan rekaman “Golden Hour” milik JVKE. Untuk memakai lagu atau aransemen tersebut diperlukan lisensi/izin. Audio di sini adalah bunyi sintetis orisinal.</p>
         </div>
       </section>
@@ -746,7 +746,7 @@ export default function App() {
           <section className="reader-window">
             <header className="reader-toolbar">
               <div><p className="eyebrow">RUANG BACA</p><h2 id="reader-title">{readingWork.title}</h2></div>
-              <button type="button" className="reader-close" aria-label="Tutup pembaca" onClick={() => setReadingWorkId(null)}>×</button>
+              <button type="button" className="reader-close" aria-label="Tutup pembaca" onClick={() => { setReadingWorkId(null); setQuietMode(false); }}>×</button>
             </header>
             <div className="reader-cover">
               <span className="reader-cover-mark">rt</span>
