@@ -3908,7 +3908,7 @@
                 );
             });
 
-            on('saveMaintenanceTextBtn', 'click', () => {
+            on('saveMaintenanceTextBtn', 'click', async () => {
                 if (!isAdmin()) return;
                 const m = String((byId('maintenanceMsgInput') && byId('maintenanceMsgInput').value) || '').trim();
                 const eta = String((byId('maintenanceEtaInput') && byId('maintenanceEtaInput').value) || '').trim();
