@@ -71,7 +71,10 @@ This contract is a design and implementation boundary for the isolated 2.0 envir
 
 ## Status
 
-Contract drafted only. Routes, authentication, gateway, Apps Script development deployment, and spreadsheet adapter have not been implemented or deployed.
+- Implemented in the isolated Apps Script Development source: `GET ?action=health` (read-only). It validates the Development spreadsheet name and all 28 schema headers, and returns a safe JSON envelope with a request ID.
+- The health endpoint is committed to `ruangteduh-2.0-dev` but has **not** been deployed as a Web App or connected to the frontend.
+- Authentication, gateway, remaining routes, and the production migration are not implemented.
+- The spreadsheet adapter is currently used only for read-only health/schema validation; no public write API exists.
 
 
 ## Additional 2.0 feature routes (planned)
