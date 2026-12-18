@@ -1677,6 +1677,24 @@
             if (!response.ok || data.ok === false) throw new Error(data.error || 'Permintaan Admin gagal.');
             return data;
         }
+
+        const USER_SESSION_KEY = 'ruangteduh_user_session';
+        function getUserSessionToken() {
+            try { return sessionStorage.getItem(USER_SESSION_KEY) || ''; } catch (_) { return ''; }
+        }
+        function setUserSessionToken(token) {
+            try { if (token) sessionStorage.setItem(USER_SESSION_KEY, token); else sessionStorage.removeItem(USER_SESSION_KEY); } catch (_) {}
+        }
+        async function secureUserRequest(action, payload = {}) {
+            const headers = { 'Content-Type': 'application/json' };
+            const token = getUserSessionToken();
+            if (token) headers.Authorization = 'Bearer ' + token;
+            const response = await fetch(SECURE_AUTH_API, { method: 'POST', headers, body: JSON.stringify({ action, payload }) });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok || data.ok === false) throw new Error(data.error || 'Permintaan akun gagal.');
+            return data;
+        }
+
         function setAdminSetupMode(enabled) {
             adminSetupMode = !!enabled;
             const setupField = byId('adminSetupKeyWrap');
@@ -3494,147 +3512,58 @@
                 if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
             });
 
-            // Submit Login Pengguna (Email / Gmail + Izin + OTP)
+            // Login pengguna diverifikasi langsung oleh Cloudflare Worker.
             on('loginForm', 'submit', async (e) => {
                 e.preventDefault();
                 const email = String((byId('loginUsername') && byId('loginUsername').value) || '').trim().toLowerCase();
-                const pwd = String((byId('loginPassword') && byId('loginPassword').value) || '');
+                const password = String((byId('loginPassword') && byId('loginPassword').value) || '');
                 const consent = Boolean(byId('loginConsentCheck') && byId('loginConsentCheck').checked);
                 const errEl = byId('loginErrorMsg');
-
-                const showErr = (msg) => {
-                    if (errEl) {
-                        errEl.textContent = msg;
-                        errEl.classList.remove('hidden');
-                    }
-                };
-
-                if (!consent) {
-                    showErr('Centang kotak persetujuan izin akses email / Gmail terlebih dahulu.');
-                    return;
+                if (errEl) errEl.classList.add('hidden');
+                if (!consent) { if (errEl) { errEl.textContent = 'Centang persetujuan terlebih dahulu.'; errEl.classList.remove('hidden'); } return; }
+                try {
+                    const result = await secureUserRequest('user_login', { email, password });
+                    setUserSessionToken(result.token || '');
+                    finishUserSignIn(result.user, 'Selamat datang kembali, ' + (result.user.displayName || email) + '!');
+                } catch (err) {
+                    if (errEl) { errEl.textContent = err.message || 'Login gagal.'; errEl.classList.remove('hidden'); }
                 }
-
-                const existing = registeredUsers.find((u) => u.email === email);
-                if (!existing) {
-                    showErr('Email belum terdaftar. Silakan pindah ke tab Daftar Baru.');
-                    return;
-                }
-
-                const hash = await sha256Hex(pwd);
-                if (existing.passwordHash !== 'google-oauth' && existing.passwordHash !== hash) {
-                    showErr('Kata sandi tidak sesuai dengan akun email ini.');
-                    return;
-                }
-
-                existing.consent = true;
-                await startOtpVerification({ purpose: 'login', userData: existing });
             });
 
-            // Submit Daftar Pengguna Baru (Email / Gmail + Izin + SHA-256 + OTP)
+            // Pendaftaran pengguna: kata sandi di-hash di server, bukan di browser.
             on('registerForm', 'submit', async (e) => {
                 e.preventDefault();
-                const name = String((byId('regDisplayName') && byId('regDisplayName').value) || '').trim();
+                const displayName = String((byId('regDisplayName') && byId('regDisplayName').value) || '').trim();
                 const email = String((byId('regEmail') && byId('regEmail').value) || '').trim().toLowerCase();
-                const pwd = String((byId('regPassword') && byId('regPassword').value) || '');
-                const confirmPwd = String((byId('regConfirmPassword') && byId('regConfirmPassword').value) || '');
+                const password = String((byId('regPassword') && byId('regPassword').value) || '');
+                const confirmPassword = String((byId('regConfirmPassword') && byId('regConfirmPassword').value) || '');
                 const consent = Boolean(byId('regConsentCheck') && byId('regConsentCheck').checked);
                 const errEl = byId('regErrorMsg');
-
-                const showErr = (msg) => {
-                    if (errEl) {
-                        errEl.textContent = msg;
-                        errEl.classList.remove('hidden');
-                    }
-                };
-
-                if (!consent) {
-                    showErr('Harap berikan izin akses email / Gmail dengan mencentang kotak persetujuan.');
-                    return;
-                }
-                if (pwd.length < 6) {
-                    showErr('Kata sandi minimal 6 karakter.');
-                    return;
-                }
-                if (pwd !== confirmPwd) {
-                    showErr('Konfirmasi kata sandi tidak sama.');
-                    return;
-                }
-                if (registeredUsers.some((u) => u.email === email)) {
-                    showErr('Email ini sudah terdaftar. Silakan masuk melalui tab Masuk.');
-                    return;
-                }
-
-                const hash = await sha256Hex(pwd);
-                const newUser = {
-                    id: 'usr-' + Date.now(),
-                    displayName: name || email.split('@')[0],
-                    email: email,
-                    passwordHash: hash,
-                    provider: 'email',
-                    consent: true,
-                    role: 'user',
-                    createdAt: new Date().toISOString()
-                };
-
-                await startOtpVerification({ purpose: 'register', userData: newUser });
+                if (errEl) errEl.classList.add('hidden');
+                let message = '';
+                if (!displayName) message = 'Nama wajib diisi.';
+                else if (!consent) message = 'Centang persetujuan terlebih dahulu.';
+                else if (password.length < 8) message = 'Kata sandi minimal 8 karakter.';
+                else if (password !== confirmPassword) message = 'Konfirmasi kata sandi tidak sama.';
+                if (message) { if (errEl) { errEl.textContent = message; errEl.classList.remove('hidden'); } return; }
+                const submit = byId('registerSubmitBtn') || (byId('registerForm') && byId('registerForm').querySelector('button[type="submit"]'));
+                if (submit) submit.disabled = true;
+                try {
+                    const result = await secureUserRequest('user_register', { displayName, email, password });
+                    setUserSessionToken(result.token || '');
+                    finishUserSignIn(result.user, 'Akun berhasil dibuat. Selamat datang, ' + result.user.displayName + '!');
+                } catch (err) {
+                    if (errEl) { errEl.textContent = err.message || 'Pendaftaran gagal.'; errEl.classList.remove('hidden'); }
+                } finally { if (submit) submit.disabled = false; }
             });
 
-            // Verifikasi OTP Izin Akses Email
-            on('otpVerificationPanel', 'submit', async (e) => {
+            // Panel OTP lama tidak dipakai karena verifikasi email belum dikonfigurasi.
+            on('otpVerificationPanel', 'submit', (e) => {
                 e.preventDefault();
-                const inputCode = String((byId('otpCodeInput') && byId('otpCodeInput').value) || '').trim();
-                const errEl = byId('otpErrorMsg');
-
-                const showErr = (msg) => {
-                    if (errEl) {
-                        errEl.textContent = msg;
-                        errEl.classList.remove('hidden');
-                    }
-                };
-
-                if (!pendingOtpContext) {
-                    showErr('Sesi verifikasi sudah berakhir. Silakan ulangi.');
-                    return;
-                }
-                if (Date.now() > pendingOtpContext.expiresAt) {
-                    showErr('Kode sudah kedaluwarsa. Klik Kirim ulang kode.');
-                    return;
-                }
-                if (inputCode !== pendingOtpContext.code) {
-                    showErr('Kode 6 digit tidak sesuai. Periksa kembali kode Anda.');
-                    return;
-                }
-
-                const userObj = pendingOtpContext.userData;
-                if (pendingOtpContext.purpose === 'register') {
-                    registeredUsers.push(userObj);
-                    await sendToCloudflare('register_user', userObj);
-                } else {
-                    await sendToCloudflare('oauth_consent', {
-                        id: userObj.id,
-                        displayName: userObj.displayName,
-                        email: userObj.email,
-                        provider: 'email',
-                        consent: true
-                    });
-                }
-
-                pendingOtpContext = null;
-                finishUserSignIn(userObj, 'Izin email disetujui. Selamat datang, ' + userObj.displayName + '!');
+                showToast('Verifikasi OTP email belum diaktifkan. Akun email menggunakan login kata sandi yang aman.', 'warning');
             });
-
-            on('otpResendBtn', 'click', () => {
-                if (pendingOtpContext) {
-                    startOtpVerification({ purpose: pendingOtpContext.purpose, userData: pendingOtpContext.userData });
-                    showToast('Kode verifikasi baru telah dibuat.', 'info');
-                }
-            });
-
-            on('otpCancelBtn', 'click', () => {
-                const backMode = pendingOtpContext && pendingOtpContext.purpose === 'register' ? 'register' : 'login';
-                pendingOtpContext = null;
-                setAuthView(backMode);
-            });
+            on('otpResendBtn', 'click', () => showToast('Pengiriman OTP belum diaktifkan.', 'warning'));
+            on('otpCancelBtn', 'click', () => { pendingOtpContext = null; setAuthView('register'); });
 
             // Login / pembuatan akun Admin diverifikasi sepenuhnya oleh Cloudflare.
             on('adminSetupToggleBtn', 'click', () => {
@@ -4091,6 +4020,16 @@
             });
         }
 
+        async function restoreUserSession() {
+            const token = getUserSessionToken();
+            if (!token) return;
+            try {
+                const result = await secureUserRequest('user_me', {});
+                if (!result.user || result.user.role !== 'user') throw new Error('Sesi pengguna tidak valid.');
+                finishUserSignIn(result.user);
+            } catch (_) { setUserSessionToken(''); }
+        }
+
         async function restoreAdminSession() {
             const token = getAdminSessionToken();
             if (!token) return;
@@ -4139,6 +4078,7 @@
             updateAudioStatusLabels();
             renderSongPresets();
             restoreAdminSession();
+            restoreUserSession();
             fetch(SECURE_AUTH_API + '?action=public_entries')
                 .then((response) => response.ok ? response.json() : null)
                 .then((data) => {
