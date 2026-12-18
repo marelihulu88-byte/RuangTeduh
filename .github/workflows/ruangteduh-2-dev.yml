@@ -1,0 +1,37 @@
+name: RuangTeduh 2.0 Development Checks
+
+on:
+  push:
+    branches:
+      - ruangteduh-2.0-dev
+    paths:
+      - "ruangteduh-2.0/**"
+      - ".github/workflows/ruangteduh-2-dev.yml"
+  pull_request:
+    branches:
+      - ruangteduh-2.0-dev
+    paths:
+      - "ruangteduh-2.0/**"
+      - ".github/workflows/ruangteduh-2-dev.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-check:
+    name: TypeScript and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ruangteduh-2.0
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Check TypeScript and build
+        run: npm run build
