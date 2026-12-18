@@ -172,6 +172,9 @@ export default function App() {
   const [communityMessage, setCommunityMessage] = useState("");
   const [notifications, setNotifications] = useState<MemberNotification[]>(() => readLocalArray<MemberNotification>(NOTIFICATIONS_KEY));
   const [notificationOpen, setNotificationOpen] = useState(false);
+  const [discoveryQuery, setDiscoveryQuery] = useState("");
+  const [discoveryCategory, setDiscoveryCategory] = useState("Semua kategori");
+  const [discoveryMood, setDiscoveryMood] = useState("Semua suasana");
   const [quietMode, setQuietMode] = useState(false);
   const [audioMode, setAudioMode] = useState<AudioMode>(() => {
     if (!import.meta.env.DEV || typeof window === "undefined") return "soft-piano";
@@ -193,6 +196,15 @@ export default function App() {
   const readingWork = works.find((work) => work.id === readingWorkId) ?? null;
   const readingRevision = readingWork ? revisions.find((revision) => revision.id === readingWork.publishedRevisionId) : null;
   const readerPages = readingRevision ? paginateContent(readingRevision.content) : [];
+  const discoveryCategories = ["Semua kategori", ...Array.from(new Set(works.map((work) => work.category)))];
+  const discoveryMoods = ["Semua suasana", ...atmospheres.map((item) => item.name)];
+  const visibleWorks = works.filter((work) => {
+    const author = authors.find((item) => item.id === work.authorId);
+    const revision = revisions.find((item) => item.id === work.publishedRevisionId);
+    const query = discoveryQuery.trim().toLocaleLowerCase("id-ID");
+    const haystack = [work.title, work.summary, work.category, work.mood, author?.penName ?? "", revision?.content ?? ""].join(" ").toLocaleLowerCase("id-ID");
+    return (!query || haystack.includes(query)) && (discoveryCategory === "Semua kategori" || work.category === discoveryCategory) && (discoveryMood === "Semua suasana" || work.mood === discoveryMood);
+  });
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -650,8 +662,15 @@ export default function App() {
           </div>
           <span className="preview-count">{works.length} contoh karya</span>
         </div>
+        <div className="discovery-controls" aria-label="Pencarian dan filter karya">
+          <label className="discovery-search"><span>Cari cerita atau penulis</span><input className="studio-input" type="search" value={discoveryQuery} onChange={(event) => setDiscoveryQuery(event.target.value)} placeholder="Judul, isi cerita, nama pena, kata kunci…" /></label>
+          <label className="discovery-filter"><span>Kategori</span><select className="studio-input" value={discoveryCategory} onChange={(event) => setDiscoveryCategory(event.target.value)}>{discoveryCategories.map((item) => <option key={item}>{item}</option>)}</select></label>
+          <label className="discovery-filter"><span>Suasana</span><select className="studio-input" value={discoveryMood} onChange={(event) => setDiscoveryMood(event.target.value)}>{discoveryMoods.map((item) => <option key={item}>{item}</option>)}</select></label>
+          <button type="button" className="discovery-reset" onClick={() => { setDiscoveryQuery(""); setDiscoveryCategory("Semua kategori"); setDiscoveryMood("Semua suasana"); }}>Reset</button>
+        </div>
+        <p className="discovery-result-count">Menampilkan {visibleWorks.length} dari {works.length} contoh karya publik.</p>
         <div className="story-grid">
-          {works.map((work) => {
+          {visibleWorks.map((work) => {
             const author = authors.find((item) => item.id === work.authorId);
             return (
               <article className="story-card" key={work.id}>
@@ -698,6 +717,7 @@ export default function App() {
               </article>
             );
           })}
+          {visibleWorks.length === 0 && <p className="empty-drafts">Belum ada karya yang cocok. Coba kata kunci atau filter lain.</p>}
         </div>
       </section>
 
