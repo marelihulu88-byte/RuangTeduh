@@ -31,6 +31,7 @@ const FOLLOWS_KEY = "ruangteduh-2-dev-follows";
 const RATINGS_KEY = "ruangteduh-2-dev-ratings";
 const REPORTS_KEY = "ruangteduh-2-dev-reports";
 const NOTIFICATIONS_KEY = "ruangteduh-2-dev-notifications";
+const MOOD_ARCHIVE_KEY = "ruangteduh-2-dev-mood-archive";
 const AUDIO_PREFS_KEY = "ruangteduh-2-dev-audio-preferences";
 type AudioMode = "soft-piano" | "rain-window" | "forest-rain" | "midnight-calm";
 type AmbientEngine = { context: AudioContext; musicGain: GainNode; natureGain: GainNode; stop: () => void };
@@ -62,7 +63,7 @@ function createAmbientEngine(mode: AudioMode, musicVolume: number, natureVolume:
 }
 
 type CommunityComment = { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; reported?: boolean; hidden?: boolean };
-type AdminTab = "overview" | "publication" | "community" | "homepage" | "settings";
+type AdminTab = "overview" | "publication" | "community" | "homepage" | "mood" | "settings";
 type CommunityReport = { id: string; commentId: string; reporterId: string; reason: string; createdAt: string };
 type MemberNotification = { id: string; type: "comment" | "reply" | "publication" | "revision" | "follow" | "security"; title: string; message: string; createdAt: string; read: boolean };
 
@@ -161,6 +162,12 @@ export default function App() {
   const [cmsHeroAccent, setCmsHeroAccent] = useState("layak punya tempat.");
   const [cmsHeroIntro, setCmsHeroIntro] = useState("Tempat untuk membaca perlahan, menulis dengan leluasa, dan menemukan cerita yang terasa dekat.");
   const [cmsAnnouncement, setCmsAnnouncement] = useState("");
+  const [moodQuote, setMoodQuote] = useState("Tidak semua perjalanan harus berlari. Beberapa hal tumbuh justru ketika kita berani berjalan perlahan.");
+  const [moodReflection, setMoodReflection] = useState("Hal sederhana apa yang ingin kamu syukuri hari ini?");
+  const [moodQuoteDraft, setMoodQuoteDraft] = useState("Tidak semua perjalanan harus berlari. Beberapa hal tumbuh justru ketika kita berani berjalan perlahan.");
+  const [moodReflectionDraft, setMoodReflectionDraft] = useState("Hal sederhana apa yang ingin kamu syukuri hari ini?");
+  const [moodRecommendedWorkId, setMoodRecommendedWorkId] = useState("work-demo-001");
+  const [moodArchive, setMoodArchive] = useState<{ date: string; quote: string; reflection: string }[]>(() => readLocalArray(MOOD_ARCHIVE_KEY));
   const [adminMessage, setAdminMessage] = useState("");
   const [profileMessage, setProfileMessage] = useState("");
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => readLocalArray<string>(FAVORITES_KEY));
@@ -273,8 +280,9 @@ export default function App() {
       window.localStorage.setItem(RATINGS_KEY, JSON.stringify(ratings));
       window.localStorage.setItem(REPORTS_KEY, JSON.stringify(communityReports));
       window.localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(notifications));
+      window.localStorage.setItem(MOOD_ARCHIVE_KEY, JSON.stringify(moodArchive));
     } catch { /* development-only community data */ }
-  }, [communityComments, followedAuthorIds, ratings, communityReports, notifications]);
+  }, [communityComments, followedAuthorIds, ratings, communityReports, notifications, moodArchive]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -709,14 +717,14 @@ export default function App() {
         <div className="mood-copy">
           <p className="eyebrow">MOOD OF THE DAY</p>
           <h2 id="mood-title">Hari ini, beri dirimu ruang untuk bernapas.</h2>
-          <blockquote>“Tidak semua perjalanan harus berlari. Beberapa hal tumbuh justru ketika kita berani berjalan perlahan.”</blockquote>
-          <p className="mood-reflection">Pertanyaan kecil: hal sederhana apa yang ingin kamu syukuri hari ini?</p>
+          <blockquote>“{moodQuote}”</blockquote>
+          <p className="mood-reflection">Pertanyaan kecil: {moodReflection}</p>
         </div>
         <div className="mood-side">
           <span className="mood-day">{new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}</span>
           <strong>{selectedAtmosphere}</strong>
           <span>Suasana pilihanmu hari ini</span>
-          <a href="#cerita-pilihan">Temukan bacaan untuk hari ini →</a>
+          {works.find((work) => work.id === moodRecommendedWorkId) && <button type="button" className="mood-recommendation" onClick={() => openReader(moodRecommendedWorkId)}>Baca rekomendasi hari ini →</button>}
         </div>
       </section>
 
@@ -1006,6 +1014,7 @@ export default function App() {
               <button type="button" className={adminTab === "publication" ? "active" : ""} onClick={() => setAdminTab("publication")}>Antrean karya</button>
               <button type="button" className={adminTab === "community" ? "active" : ""} onClick={() => setAdminTab("community")}>Moderasi komunitas</button>
               <button type="button" className={adminTab === "homepage" ? "active" : ""} onClick={() => setAdminTab("homepage")}>Konten beranda</button>
+              <button type="button" className={adminTab === "mood" ? "active" : ""} onClick={() => setAdminTab("mood")}>Mood of the Day</button>
               <button type="button" className={adminTab === "settings" ? "active" : ""} onClick={() => setAdminTab("settings")}>Pengaturan</button>
             </nav>
             <div className="admin-workspace">
@@ -1013,6 +1022,7 @@ export default function App() {
               {adminTab === "publication" && <div><p className="eyebrow">PUBLICATION DESK</p><h3>Antrean penerbitan.</h3>{submissions.filter(item => item.status === "pending").length === 0 ? <p className="empty-drafts">Tidak ada karya menunggu tinjauan.</p> : submissions.filter(item => item.status === "pending").map(item => <article className="admin-queue-card" key={item.id}><div><strong>{item.title}</strong><p>{item.authorPenName} · {item.category}</p></div><div className="review-actions"><button type="button" className="review-approve" onClick={() => { decideSubmission(item.id, "approved"); setAdminMessage("Persetujuan dicatat di simulasi."); }}>Setujui</button><button type="button" className="review-request" onClick={() => { decideSubmission(item.id, "changes_requested"); setAdminMessage("Permintaan revisi dicatat di simulasi."); }}>Minta revisi</button></div></article>)}</div>}
               {adminTab === "community" && <div><p className="eyebrow">COMMUNITY SAFETY</p><h3>Moderasi percakapan.</h3>{communityReports.length === 0 && <p className="empty-drafts">Belum ada laporan komentar.</p>}{communityReports.map(report => { const comment = communityComments.find(item => item.id === report.commentId); return <article className="admin-queue-card" key={report.id}><div><strong>{comment?.authorName ?? "Komentar dihapus"}</strong><p>{comment?.content ?? "Konten tidak tersedia"}</p></div>{comment && <div className="review-actions"><button type="button" className="review-request" onClick={() => { setCommunityComments(current => current.map(item => item.id === comment.id ? { ...item, hidden: !item.hidden } : item)); setAdminMessage(comment.hidden ? "Komentar ditampilkan kembali." : "Komentar disembunyikan."); }}>{comment.hidden ? "Pulihkan" : "Sembunyikan"}</button><button type="button" className="review-request" onClick={() => { setCommunityComments(current => current.filter(item => item.id !== comment.id)); setCommunityReports(current => current.filter(item => item.commentId !== comment.id)); setAdminMessage("Komentar dihapus dari simulasi."); }}>Hapus</button></div>}</article>; })}</div>}
               {adminTab === "homepage" && <form className="admin-cms-form" onSubmit={event => { event.preventDefault(); setAdminMessage("Konten beranda diperbarui untuk pratinjau browser ini."); }}><p className="eyebrow">HOMEPAGE STUDIO</p><h3>Atur pesan utama beranda.</h3><label>Judul utama<input className="studio-input" value={cmsHeroTitle} onChange={event => setCmsHeroTitle(event.target.value)} maxLength={48} /></label><label>Kalimat aksen<input className="studio-input" value={cmsHeroAccent} onChange={event => setCmsHeroAccent(event.target.value)} maxLength={60} /></label><label>Deskripsi<textarea className="studio-input" value={cmsHeroIntro} onChange={event => setCmsHeroIntro(event.target.value)} maxLength={240} rows={3} /></label><label>Pengumuman<textarea className="studio-input" value={cmsAnnouncement} onChange={event => setCmsAnnouncement(event.target.value)} maxLength={500} rows={3} placeholder="Tulis pengumuman untuk pratinjau…" /></label><button type="submit" className="primary-button">Simpan pratinjau</button>{cmsAnnouncement && <p className="admin-announcement-preview"><strong>Pratinjau pengumuman:</strong> {cmsAnnouncement}</p>}</form>}
+              {adminTab === "mood" && <form className="admin-cms-form" onSubmit={event => { event.preventDefault(); setMoodQuote(moodQuoteDraft.trim()); setMoodReflection(moodReflectionDraft.trim()); setMoodArchive(current => [{ date: new Date().toISOString(), quote: moodQuoteDraft.trim(), reflection: moodReflectionDraft.trim() }, ...current].slice(0, 90)); setAdminMessage("Mood of the Day disimpan ke arsip simulasi lokal."); }}><p className="eyebrow">DAILY EDITORIAL</p><h3>Kelola Mood of the Day.</h3><label>Kutipan harian<textarea className="studio-input" value={moodQuoteDraft} onChange={event => setMoodQuoteDraft(event.target.value)} maxLength={360} rows={3} required /></label><label>Pertanyaan refleksi<input className="studio-input" value={moodReflectionDraft} onChange={event => setMoodReflectionDraft(event.target.value)} maxLength={180} required /></label><label>Bacaan rekomendasi<select className="studio-input" value={moodRecommendedWorkId} onChange={event => setMoodRecommendedWorkId(event.target.value)}>{works.map(work => <option key={work.id} value={work.id}>{work.title}</option>)}</select></label><button type="submit" className="primary-button">Terbitkan pratinjau hari ini</button><div className="mood-archive-preview"><strong>Arsip lokal · {moodArchive.length} entri</strong>{moodArchive.slice(0,5).map((entry,index)=><article key={entry.date+index}><time>{new Date(entry.date).toLocaleDateString("id-ID")}</time><p>“{entry.quote}”</p></article>)}</div></form>}
               {adminTab === "settings" && <div><p className="eyebrow">SYSTEM SETTINGS</p><h3>Pengaturan sistem.</h3><div className="admin-setting-row"><div><strong>Mode pemeliharaan</strong><p>Belum terhubung ke layanan produksi.</p></div><span className="status-pill status-pending">Belum terhubung</span></div><div className="admin-setting-row"><div><strong>Pengalaman audio</strong><p>Profil pilihan: {audioMode.replaceAll("-", " ")}.</p></div><span className="status-pill status-approved">Pratinjau lokal</span></div><div className="admin-setting-row"><div><strong>Database & backup</strong><p>Integrasi dan pemulihan disiapkan setelah backend Development siap.</p></div><span className="status-pill status-pending">Belum terhubung</span></div></div>}
               {adminMessage && <p className="admin-feedback" role="status">{adminMessage}</p>}
             </div>
