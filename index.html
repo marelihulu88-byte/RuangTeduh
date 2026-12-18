@@ -2783,59 +2783,7 @@
         }
 
         function triggerGoogleOAuth(purpose) {
-            const clientId = String(maintenanceState.googleClientId || '').trim();
-            if (clientId && window.google && window.google.accounts && window.google.accounts.oauth2) {
-                try {
-                    const tokenClient = window.google.accounts.oauth2.initTokenClient({
-                        client_id: clientId,
-                        scope: 'openid email profile',
-                        callback: async (resp) => {
-                            if (!resp || !resp.access_token) {
-                                showToast('Izin akses Google dibatalkan.', 'warning');
-                                return;
-                            }
-                            try {
-                                const infoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                                    headers: { Authorization: 'Bearer ' + resp.access_token }
-                                });
-                                const profile = await infoRes.json();
-                                const email = String(profile.email || '').toLowerCase();
-                                if (!email) {
-                                    showToast('Tidak dapat membaca alamat Gmail dari Google.', 'error');
-                                    return;
-                                }
-                                let existing = registeredUsers.find((u) => u.email === email);
-                                if (!existing) {
-                                    existing = {
-                                        id: 'usr-' + Date.now(),
-                                        displayName: profile.name || email.split('@')[0],
-                                        email: email,
-                                        passwordHash: 'google-oauth',
-                                        provider: 'google',
-                                        consent: true,
-                                        role: 'user',
-                                        createdAt: new Date().toISOString()
-                                    };
-                                    registeredUsers.push(existing);
-                                }
-                                await sendToCloudflare('oauth_consent', existing);
-                                finishUserSignIn(existing, 'Selamat datang, ' + existing.displayName + '! Izin Gmail disetujui.');
-                            } catch (err) {
-                                showToast('Gagal mengambil profil Google.', 'error');
-                            }
-                        }
-                    });
-                    tokenClient.requestAccessToken({ prompt: 'consent' });
-                    return;
-                } catch (err) {
-                    showToast('Google OAuth tidak dapat dijalankan pada pratinjau ini.', 'warning');
-                }
-            }
-
-            // Arahkan pengguna secara transparan jika Google Client ID belum diisi
-            showToast('Google OAuth Client ID belum diatur Admin. Silakan lanjutkan dengan email & verifikasi kode izin di bawah.', 'info');
-            const targetInput = purpose === 'register' ? byId('regEmail') : byId('loginUsername');
-            if (targetInput) targetInput.focus();
+            showToast('Login Google belum diaktifkan di server. Demi keamanan, akun tidak akan dibuat atau dianggap masuk sebelum verifikasi server tersedia.', 'warning');
         }
 
         /* =========================================================
