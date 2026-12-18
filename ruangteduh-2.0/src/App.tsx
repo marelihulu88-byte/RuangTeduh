@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
+import { paginateContent } from "./lib/reader/pagination";
 import { loginDevelopmentAccount, registerDevelopmentAccount, type DevelopmentAccount } from "./data/mockAuth";
 
 type LocalDraft = {
@@ -91,30 +92,7 @@ function readLocalArray<T,>(key: string): T[] {
   } catch { return []; }
 }
 
-function paginateContent(content: string, limit = 1050): string[] {
-  const paragraphs = content.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
-  const pages: string[] = [];
-  let page = "";
-  for (const paragraph of paragraphs.length ? paragraphs : [content]) {
-    let remaining = paragraph;
-    while (remaining.length > limit) {
-      const cut = remaining.lastIndexOf(" ", limit);
-      const point = cut > limit * 0.55 ? cut : limit;
-      const segment = remaining.slice(0, point).trim();
-      if (page) { pages.push(page); page = ""; }
-      pages.push(segment);
-      remaining = remaining.slice(point).trim();
-    }
-    if ((page + "\n\n" + remaining).trim().length > limit && page) {
-      pages.push(page);
-      page = remaining;
-    } else {
-      page = [page, remaining].filter(Boolean).join("\n\n");
-    }
-  }
-  if (page) pages.push(page);
-  return pages.length ? pages : ["Belum ada isi untuk karya ini."];
-}
+
 const atmospheres = [
   { name: "Golden Afternoon", note: "Hangat seperti cahaya sore", tone: "afternoon" },
   { name: "Purple Sunset", note: "Lembut menjelang senja", tone: "sunset" },
