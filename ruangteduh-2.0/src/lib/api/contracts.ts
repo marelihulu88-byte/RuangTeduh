@@ -32,3 +32,16 @@ export interface Pagination {
   total: number;
   hasMore: boolean;
 }
+
+
+export interface PublicWorkChapter {
+  id: string;
+  number: number;
+  title: string;
+  content: string;
+}
+
+export interface PublicWorkDetail extends PublicWorkSummary {
+  content: string;
+  chapters: PublicWorkChapter[];
+}
