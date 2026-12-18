@@ -432,6 +432,7 @@ function doPost(e) {
     if (action === "login") return handleLogin_(body, requestId);
     if (action === "logout") return handleLogout_(body, requestId);
     if (action === "save_draft") return handleSaveDraft_(body, requestId);
+    if (action === "submit_draft") return handleSubmitDraft_(body, requestId);
     if (action === "delete_draft") return handleDeleteDraft_(body, requestId);
     return jsonResponse_({
       ok: false,
@@ -860,6 +861,41 @@ function handleSaveDraft_(body, requestId) {
   } catch (error) {
     console.error("Draft save failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
     return authError_("DRAFT_SAVE_FAILED", "Draf belum berhasil disimpan. Coba lagi.", requestId);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleSubmitDraft_(body, requestId) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var context = getAuthenticatedUserContext_(body.sessionToken);
+    if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali sebelum mengajukan tulisan.", requestId);
+    var id = String(body.id || "").trim();
+    if (!id || id.length > 128) return authError_("VALIDATION_ERROR", "ID draf tidak valid.", requestId);
+    var sheet = context.spreadsheet.getSheetByName("POSTS");
+    var values = sheet.getDataRange().getValues();
+    var index = headerMap_(values[0].map(String));
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][index.id] || "") !== id) continue;
+      if (String(values[i][index.user_id] || "") !== context.userId) return authError_("NOT_FOUND", "Draf tidak ditemukan.", requestId);
+      if (String(values[i][index.status] || "").toLowerCase() !== "draft") return authError_("DRAFT_LOCKED", "Tulisan ini sudah diajukan atau sedang ditinjau.", requestId);
+      var title = String(values[i][index.title] || "").trim();
+      var content = String(values[i][index.content] || "").trim();
+      if (title.length < 3 || content.length < 30) return authError_("VALIDATION_ERROR", "Judul minimal 3 karakter dan isi minimal 30 karakter.", requestId);
+      var now = new Date();
+      sheet.getRange(i + 1, index.visibility + 1).setValue("private");
+      sheet.getRange(i + 1, index.status + 1).setValue("pending_review");
+      sheet.getRange(i + 1, index.updated_at + 1).setValue(now);
+      var moderation = context.spreadsheet.getSheetByName("POST_MODERATION");
+      moderation.appendRow([Utilities.getUuid(), id, "", "system", "submitted", "", now]);
+      return jsonResponse_({ ok: true, data: { id: id, status: "pending_review", submittedAt: now.toISOString() }, requestId: requestId });
+    }
+    return authError_("NOT_FOUND", "Draf tidak ditemukan.", requestId);
+  } catch (error) {
+    console.error("Draft submission failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("SUBMISSION_FAILED", "Tulisan belum berhasil diajukan. Coba lagi.", requestId);
   } finally {
     lock.releaseLock();
   }
