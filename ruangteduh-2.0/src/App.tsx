@@ -29,9 +29,11 @@ const COMMUNITY_KEY = "ruangteduh-2-dev-community";
 const FOLLOWS_KEY = "ruangteduh-2-dev-follows";
 const RATINGS_KEY = "ruangteduh-2-dev-ratings";
 const REPORTS_KEY = "ruangteduh-2-dev-reports";
+const NOTIFICATIONS_KEY = "ruangteduh-2-dev-notifications";
 
 type CommunityComment = { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; reported?: boolean };
 type CommunityReport = { id: string; commentId: string; reporterId: string; reason: string; createdAt: string };
+type MemberNotification = { id: string; type: "comment" | "reply" | "publication" | "revision" | "follow" | "security"; title: string; message: string; createdAt: string; read: boolean };
 
 type ReadingRecord = { workId: string; lastPage: number; lastReadAt: string };
 type BookmarkRecord = { workId: string; page: number; createdAt: string };
@@ -139,6 +141,8 @@ export default function App() {
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
   const [communityMessage, setCommunityMessage] = useState("");
+  const [notifications, setNotifications] = useState<MemberNotification[]>(() => readLocalArray<MemberNotification>(NOTIFICATIONS_KEY));
+  const [notificationOpen, setNotificationOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authOpen, setAuthOpen] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
@@ -179,8 +183,9 @@ export default function App() {
       window.localStorage.setItem(FOLLOWS_KEY, JSON.stringify(followedAuthorIds));
       window.localStorage.setItem(RATINGS_KEY, JSON.stringify(ratings));
       window.localStorage.setItem(REPORTS_KEY, JSON.stringify(communityReports));
+      window.localStorage.setItem(NOTIFICATIONS_KEY, JSON.stringify(notifications));
     } catch { /* development-only community data */ }
-  }, [communityComments, followedAuthorIds, ratings, communityReports]);
+  }, [communityComments, followedAuthorIds, ratings, communityReports, notifications]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -247,6 +252,13 @@ export default function App() {
     setReadingHistory((current) => [{ workId, lastPage: page, lastReadAt: now }, ...current.filter((item) => item.workId !== workId)]);
   };
 
+  const pushNotification = (type: MemberNotification["type"], title: string, message: string) => {
+    setNotifications((current) => [{ id: `notice-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, type, title, message, createdAt: new Date().toISOString(), read: false }, ...current].slice(0, 60));
+  };
+
+  const markNotificationRead = (id: string) => setNotifications((current) => current.map((item) => item.id === id ? { ...item, read: true } : item));
+  const markAllNotificationsRead = () => setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+
   const requireCommunityAccount = () => {
     if (account) return true;
     setAuthOpen(true);
@@ -269,6 +281,10 @@ export default function App() {
       content: value, createdAt: new Date().toISOString(),
     };
     setCommunityComments((current) => [...current, next]);
+    if (parentId) {
+      const parent = communityComments.find((comment) => comment.id === parentId);
+      if (parent?.authorId === account!.id) pushNotification("reply", "Ada balasan untuk komentarmu", `${account!.penName} membalas percakapanmu.`);
+    }
     if (parentId) setReplyInputs((current) => ({ ...current, [parentId]: "" }));
     else setCommentInputs((current) => ({ ...current, [workId]: "" }));
     setReplyTo(null);
@@ -283,7 +299,12 @@ export default function App() {
 
   const toggleFollow = (authorId: string) => {
     if (!requireCommunityAccount()) return;
-    setFollowedAuthorIds((current) => current.includes(authorId) ? current.filter((id) => id !== authorId) : [...current, authorId]);
+    const alreadyFollowing = followedAuthorIds.includes(authorId);
+    setFollowedAuthorIds((current) => alreadyFollowing ? current.filter((id) => id !== authorId) : [...current, authorId]);
+    if (!alreadyFollowing) {
+      const followed = authors.find((author) => author.id === authorId);
+      pushNotification("follow", "Penulis berhasil diikuti", `Kamu sekarang mengikuti ${followed?.penName ?? "penulis ini"}.`);
+    }
   };
 
   const reportCommunityComment = (commentId: string) => {
@@ -368,10 +389,13 @@ export default function App() {
       submittedAt: now,
     };
     setSubmissions((current) => [submission, ...current]);
+    pushNotification("publication", "Karya masuk antrean tinjauan", `“${submission.title}” menunggu pemeriksaan sebelum dapat diterbitkan.`);
     setSaveMessage("Karya dikirim ke antrean moderasi Development.");
   };
 
   const decideSubmission = (id: string, decision: "approved" | "changes_requested") => {
+    const selected = submissions.find((item) => item.id === id);
+    if (selected?.authorId === account?.id) pushNotification(decision === "approved" ? "publication" : "revision", decision === "approved" ? "Karyamu disetujui" : "Karyamu perlu revisi", decision === "approved" ? `“${selected.title}” disetujui dalam simulasi.` : `“${selected.title}” memerlukan perbaikan dalam simulasi.`);
     setSubmissions((current) => current.map((item) =>
       item.id === id ? {
         ...item,
@@ -422,6 +446,7 @@ export default function App() {
           <span className="dev-label">2.0 · DEVELOPMENT</span>
           {account ? (
             <>
+              <button type="button" className="account-chip notification-trigger" aria-expanded={notificationOpen} onClick={() => setNotificationOpen((open) => !open)}>Notifikasi {notifications.filter((item) => !item.read).length > 0 && <span className="notification-count">{notifications.filter((item) => !item.read).length}</span>}</button>
               <button type="button" className="account-chip" onClick={() => setProfileOpen((open) => !open)}>Profil</button>
               <button type="button" className="account-chip" onClick={signOut} title="Keluar dari akun uji coba">
                 {account.penName} · Keluar
@@ -434,6 +459,14 @@ export default function App() {
           )}
         </div>
       </header>
+
+      {notificationOpen && account && (
+        <section className="notification-panel" aria-label="Pusat notifikasi anggota">
+          <div className="notification-heading"><div><p className="eyebrow">PUSAT NOTIFIKASI</p><h2>Kabar untukmu.</h2><p>{notifications.filter((item) => !item.read).length} belum dibaca</p></div><div className="notification-actions"><button type="button" onClick={markAllNotificationsRead}>Tandai semua dibaca</button><button type="button" aria-label="Tutup notifikasi" onClick={() => setNotificationOpen(false)}>×</button></div></div>
+          {notifications.length === 0 ? <p className="empty-drafts">Belum ada kabar. Aktivitas akunmu akan muncul di sini.</p> : <div className="notification-list">{notifications.map((item) => <article className={`notification-item ${item.read ? "is-read" : "is-unread"}`} key={item.id}><span className={`notification-icon notification-${item.type}`}>{item.type === "reply" || item.type === "comment" ? "✎" : item.type === "revision" ? "↻" : item.type === "security" ? "⌑" : item.type === "follow" ? "♡" : "✧"}</span><div><strong>{item.title}</strong><p>{item.message}</p><time>{new Date(item.createdAt).toLocaleString("id-ID")}</time></div>{!item.read && <button type="button" className="notification-read" onClick={() => markNotificationRead(item.id)}>Tandai dibaca</button>}</article>)}</div>}
+          <p className="studio-disclaimer">Simulasi Development: notifikasi tersimpan hanya di browser ini, bukan dikirim dari server.</p>
+        </section>
+      )}
 
       {profileOpen && account && (
         <section className="auth-panel profile-panel" aria-label="Pengaturan profil penulis">
@@ -668,6 +701,19 @@ export default function App() {
             <p className="reader-disclaimer">Pratinjau reader Development. Penomoran halaman dihitung otomatis dari naskah contoh.</p>
           </section>
         </div>
+      )}
+
+      {account && (
+        <section className="member-dashboard" aria-label="Dashboard anggota">
+          <div className="member-dashboard-heading"><div><p className="eyebrow">DASHBOARD ANGGOTA</p><h2>Ruangmu, ${account.penName}.</h2><p>Ringkasan aktivitas menulismu.</p></div><button type="button" className="account-chip" onClick={() => setNotificationOpen(true)}>Buka notifikasi</button></div>
+          <div className="member-stat-grid">
+            <article><span>Draf tersimpan</span><strong>{drafts.length}</strong></article>
+            <article><span>Karya dikirim</span><strong>{submissions.filter((item) => item.authorId === account.id).length}</strong></article>
+            <article><span>Karya favorit</span><strong>{favoriteIds.length}</strong></article>
+            <article><span>Penulis diikuti</span><strong>{followedAuthorIds.length}</strong></article>
+          </div>
+          <div className="member-latest"><strong>Aktivitas terbaru</strong>{notifications.slice(0,3).length ? notifications.slice(0,3).map((item) => <p key={item.id}>{item.title} <span>· {new Date(item.createdAt).toLocaleDateString("id-ID")}</span></p>) : <p>Belum ada aktivitas. Mulai menulis atau jelajahi komunitas.</p>}</div>
+        </section>
       )}
 
       {account && (
