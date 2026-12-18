@@ -21,6 +21,7 @@ export interface MemberProfileDto {
   penName: string;
   bio: string;
   avatarUrl: string | null;
+  role: "member" | "owner";
 }
 
 export interface AdminOverviewDto {
