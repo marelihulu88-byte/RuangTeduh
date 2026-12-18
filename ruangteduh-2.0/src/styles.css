@@ -376,3 +376,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
 .admin-feedback { margin:16px 0 0; padding:11px 13px; border-radius:9px; background:rgba(217,199,165,.2); color:#81684f; font-size:10px; }
 .admin-preview-launch { display:flex; justify-content:flex-end; padding:8px 0 24px; }
 @media(max-width:760px) { .luxury-admin-layout { grid-template-columns:1fr; } .admin-sidebar { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-queue-card { align-items:flex-start; flex-direction:column; } .luxury-admin-top { align-items:flex-start; flex-direction:column; } }
+
+.homepage-announcement { margin:-42px 0 64px; padding:17px 20px; border-left:3px solid var(--terracotta); border-radius:0 12px 12px 0; background:rgba(217,199,165,.22); }
+.homepage-announcement .eyebrow { margin-bottom:8px; }
+.homepage-announcement p:last-child { margin:0; color:#68717b; font:15px/1.7 Georgia,serif; }
