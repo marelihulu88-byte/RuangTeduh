@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
+import { getPublicWorks, getPublicWork } from "./lib/api/services";
+import type { AuthorProfile, Work, WorkRevision } from "./data/types";
 import { paginateContent } from "./lib/reader/pagination";
 import { loginDevelopmentAccount, registerDevelopmentAccount, type DevelopmentAccount } from "./data/mockAuth";
 
@@ -192,8 +194,16 @@ export default function App() {
   const [authPassword, setAuthPassword] = useState("");
   const [penName, setPenName] = useState("");
   const [authMessage, setAuthMessage] = useState("");
-  const works = getPublicDevelopmentWorks();
-  const { authors, revisions } = getDevelopmentDataset();
+  const [apiWorks, setApiWorks] = useState<Work[] | null>(null);
+  const [apiAuthors, setApiAuthors] = useState<AuthorProfile[]>([]);
+  const [apiRevisions, setApiRevisions] = useState<WorkRevision[]>([]);
+  const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "connected" | "fallback">("loading");
+  const [readerLoading, setReaderLoading] = useState(false);
+  const [readerError, setReaderError] = useState("");
+  const mockDataset = getDevelopmentDataset();
+  const works = apiWorks ?? getPublicDevelopmentWorks();
+  const authors = apiWorks !== null ? apiAuthors : mockDataset.authors;
+  const revisions = apiWorks !== null ? apiRevisions : mockDataset.revisions;
   const readingWork = works.find((work) => work.id === readingWorkId) ?? null;
   const readingRevision = readingWork ? revisions.find((revision) => revision.id === readingWork.publishedRevisionId) : null;
   const readerPages = readingRevision
@@ -210,6 +220,28 @@ export default function App() {
     const haystack = [work.title, work.summary, work.category, work.mood, author?.penName ?? "", revision?.content ?? ""].join(" ").toLocaleLowerCase("id-ID");
     return (!query || haystack.includes(query)) && (discoveryCategory === "Semua kategori" || work.category === discoveryCategory) && (discoveryMood === "Semua suasana" || work.mood === discoveryMood);
   });
+
+  useEffect(() => {
+    let active = true;
+    getPublicWorks({ page: 1, pageSize: 50 }).then((result) => {
+      if (!active) return;
+      const authorMap = new Map<string, AuthorProfile>();
+      const mappedWorks: Work[] = result.items.map((item) => {
+        const penName = item.authorPenName || "Penulis RuangTeduh";
+        const authorId = `remote-author-${encodeURIComponent(penName)}`;
+        if (!authorMap.has(authorId)) authorMap.set(authorId, { id: authorId, userId: "", penName, bio: "", avatarUrl: null });
+        return { id: item.id, authorId, title: item.title, summary: item.summary, category: item.category || "Cerita", mood: item.mood || "Golden Afternoon", visibility: "public", status: "published", publishedRevisionId: `remote-revision-${item.id}`, updatedAt: item.publishedAt };
+      });
+      setApiAuthors(Array.from(authorMap.values()));
+      setApiWorks(mappedWorks);
+      setCatalogueStatus("connected");
+    }).catch(() => {
+      if (!active) return;
+      setApiWorks(null);
+      setCatalogueStatus("fallback");
+    });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -326,11 +358,35 @@ export default function App() {
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
   }, []);
 
+  const loadRemoteWorkDetail = async (workId: string) => {
+    if (apiWorks === null || apiRevisions.some((item) => item.workId === workId && (item.content || item.chapters?.length))) return;
+    setReaderLoading(true);
+    setReaderError("");
+    try {
+      const detail = await getPublicWork(workId);
+      const revision: WorkRevision = {
+        id: `remote-revision-${detail.id}`,
+        workId: detail.id,
+        revisionNumber: 1,
+        content: detail.content || "",
+        chapters: detail.chapters.map((chapter) => ({ id: chapter.id, title: chapter.title, content: chapter.content })),
+        reviewStatus: "approved",
+        createdAt: detail.publishedAt || new Date().toISOString(),
+      };
+      setApiRevisions((current) => [...current.filter((item) => item.workId !== workId), revision]);
+    } catch {
+      setReaderError("Naskah belum dapat dimuat dari server. Silakan tutup lalu coba lagi.");
+    } finally {
+      setReaderLoading(false);
+    }
+  };
+
   const openReader = (workId: string, resume = false) => {
     const record = readingHistory.find((item) => item.workId === workId);
     const startPage = resume && record ? record.lastPage : 0;
     setReadingWorkId(workId);
     setReadingPage(startPage);
+    void loadRemoteWorkDetail(workId);
     const now = new Date().toISOString();
     setReadingHistory((current) => [{ workId, lastPage: startPage, lastReadAt: now }, ...current.filter((item) => item.workId !== workId)]);
   };
@@ -346,6 +402,7 @@ export default function App() {
     const now = new Date().toISOString();
     setReadingWorkId(workId);
     setReadingPage(page);
+    void loadRemoteWorkDetail(workId);
     setReadingHistory((current) => [{ workId, lastPage: page, lastReadAt: now }, ...current.filter((item) => item.workId !== workId)]);
   };
 
@@ -714,7 +771,7 @@ export default function App() {
             <p className="eyebrow">JENDELA CERITA</p>
             <h2 id="stories-title">Temukan yang ingin kamu baca.</h2>
           </div>
-          <span className="preview-count">{works.length} contoh karya</span>
+          <span className="preview-count">{works.length} karya publik</span>
         </div>
         <div className="discovery-controls" aria-label="Pencarian dan filter karya">
           <label className="discovery-search"><span>Cari cerita atau penulis</span><input className="studio-input" type="search" value={discoveryQuery} onChange={(event) => setDiscoveryQuery(event.target.value)} placeholder="Judul, isi cerita, nama pena, kata kunci…" /></label>
@@ -722,7 +779,7 @@ export default function App() {
           <label className="discovery-filter"><span>Suasana</span><select className="studio-input" value={discoveryMood} onChange={(event) => setDiscoveryMood(event.target.value)}>{discoveryMoods.map((item) => <option key={item}>{item}</option>)}</select></label>
           <button type="button" className="discovery-reset" onClick={() => { setDiscoveryQuery(""); setDiscoveryCategory("Semua kategori"); setDiscoveryMood("Semua suasana"); }}>Reset</button>
         </div>
-        <p className="discovery-result-count">Menampilkan {visibleWorks.length} dari {works.length} contoh karya publik.</p>
+        <p className="discovery-result-count" role="status">{catalogueStatus === "loading" ? "Menghubungkan ke katalog Development…" : catalogueStatus === "connected" ? "Terhubung ke katalog publik Development." : "Server belum terjangkau — menampilkan data contoh."} Menampilkan {visibleWorks.length} dari {works.length} karya publik.</p>
         <div className="story-grid">
           {visibleWorks.map((work) => {
             const author = authors.find((item) => item.id === work.authorId);
@@ -841,7 +898,7 @@ export default function App() {
             <div className="reader-book">
               <div className="reader-book-meta">{readingWork.category} · {readingWork.mood}</div>
               <div className="reader-page" style={{ fontSize: `${readerFontSize}px` }}>
-                {readerPages.length ? <><h3 className="reader-chapter-title">{readerPages[readingPage]?.chapterTitle}</h3><p>{readerPages[readingPage]?.content}</p></> : "Naskah belum tersedia untuk pratinjau."}
+                {readerLoading ? "Memuat naskah dari database Development…" : readerError ? readerError : readerPages.length ? <><h3 className="reader-chapter-title">{readerPages[readingPage]?.chapterTitle}</h3><p>{readerPages[readingPage]?.content}</p></> : "Naskah belum tersedia untuk pratinjau."}
               </div>
               <div className="reader-page-number">{readingPage + 1} / {Math.max(1, readerPages.length)}</div>
             </div>
