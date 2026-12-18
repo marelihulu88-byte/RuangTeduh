@@ -146,6 +146,10 @@ function doGet(e) {
   try {
     const params = (e && e.parameter) ? e.parameter : {};
     const action = String(params.action || "health").trim().toLowerCase();
+    if (action === "public_works") {
+      return handlePublicWorks_(params, requestId);
+    }
+
     if (action !== "health") {
       return jsonResponse_({
         ok: false,
@@ -208,4 +212,83 @@ function tampilkanStatusDatabaseDevelopment() {
     invalidTabs: status.invalidTabs,
     tabs: status.tabs,
   }, null, 2));
+}
+
+
+/**
+ * Public, read-only list of works.
+ * Only rows explicitly marked visibility=public AND status=published are returned.
+ * Query parameters: q, category, mood, page, pageSize.
+ * Does not expose author email, user IDs, drafts, or private works.
+ */
+function handlePublicWorks_(params, requestId) {
+  try {
+    const spreadsheet = getDevelopmentSpreadsheet_();
+    const sheet = spreadsheet.getSheetByName("POSTS");
+    if (!sheet || sheet.getLastRow() < 2) {
+      return jsonResponse_({
+        ok: true,
+        data: { items: [], pagination: { page: 1, pageSize: 12, total: 0, hasMore: false } },
+        requestId: requestId,
+      });
+    }
+
+    const values = sheet.getDataRange().getValues();
+    const headers = values[0].map(function (value) { return String(value); });
+    const index = {};
+    headers.forEach(function (header, position) { index[header] = position; });
+
+    var rows = values.slice(1).filter(function (row) {
+      return String(row[index.visibility] || "").trim().toLowerCase() === "public" &&
+        String(row[index.status] || "").trim().toLowerCase() === "published";
+    }).map(function (row) {
+      var content = String(row[index.content] || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      return {
+        id: String(row[index.id] || ""),
+        title: String(row[index.title] || ""),
+        summary: content.length > 180 ? content.slice(0, 177) + "..." : content,
+        category: String(row[index.type] || ""),
+        mood: String(row[index.mood] || ""),
+        authorPenName: String(row[index.author_name] || ""),
+        publishedAt: row[index.created_at] instanceof Date
+          ? row[index.created_at].toISOString()
+          : String(row[index.created_at] || ""),
+      };
+    }).filter(function (work) { return work.id && work.title; });
+
+    var q = String(params.q || "").trim().toLowerCase();
+    var category = String(params.category || "").trim().toLowerCase();
+    var mood = String(params.mood || "").trim().toLowerCase();
+    if (q) rows = rows.filter(function (work) {
+      return [work.title, work.summary, work.authorPenName].join(" ").toLowerCase().indexOf(q) !== -1;
+    });
+    if (category) rows = rows.filter(function (work) { return work.category.toLowerCase() === category; });
+    if (mood) rows = rows.filter(function (work) { return work.mood.toLowerCase() === mood; });
+
+    rows.sort(function (a, b) { return String(b.publishedAt).localeCompare(String(a.publishedAt)); });
+    var total = rows.length;
+    var page = Math.max(1, parseInt(params.page, 10) || 1);
+    var pageSize = Math.min(50, Math.max(1, parseInt(params.pageSize, 10) || 12));
+    var start = (page - 1) * pageSize;
+    var items = rows.slice(start, start + pageSize);
+
+    return jsonResponse_({
+      ok: true,
+      data: {
+        items: items,
+        pagination: { page: page, pageSize: pageSize, total: total, hasMore: start + items.length < total },
+      },
+      requestId: requestId,
+    });
+  } catch (error) {
+    console.error("Public works read failed", {
+      requestId: requestId,
+      message: String(error && error.message ? error.message : error),
+    });
+    return jsonResponse_({
+      ok: false,
+      error: { code: "PUBLIC_READ_FAILED", message: "Daftar karya publik Development gagal dibaca." },
+      requestId: requestId,
+    });
+  }
 }
