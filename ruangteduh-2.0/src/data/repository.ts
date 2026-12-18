@@ -1,5 +1,12 @@
 import { developmentDataset } from "./mock";
-import type { Work } from "./types";
+import type { DevelopmentDataset, Work } from "./types";
+
+const emptyDataset: DevelopmentDataset = {
+  authors: [],
+  works: [],
+  revisions: [],
+  comments: [],
+};
 
 /**
  * Development-only data access.
@@ -15,10 +22,6 @@ export function getPublicDevelopmentWorks(): Work[] {
   );
 }
 
-export function getDevelopmentDataset() {
-  if (!import.meta.env.DEV) {
-    throw new Error("Development fixtures are disabled outside development mode.");
-  }
-
-  return developmentDataset;
+export function getDevelopmentDataset(): DevelopmentDataset {
+  return import.meta.env.DEV ? developmentDataset : emptyDataset;
 }
