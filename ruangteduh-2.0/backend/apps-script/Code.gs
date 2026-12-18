@@ -2,7 +2,8 @@
  * RUANGTEDUH 2.0 — DEVELOPMENT DATABASE BOOTSTRAP
  *
  * Creates/validates an isolated DEVELOPMENT spreadsheet only.
- * No doGet/doPost API is included. No existing rows are cleared or deleted.
+ * Includes read-only public routes and Development-only account routes.
+ * No existing rows are cleared or deleted.
  *
  * Required Script Properties:
  *   RT2_ENV = development
