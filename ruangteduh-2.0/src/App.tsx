@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
-import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead } from "./lib/api/services";
+import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead, getMyWorkStatuses } from "./lib/api/services";
 import type { AuthorProfile, Work, WorkRevision } from "./data/types";
 import { paginateContent } from "./lib/reader/pagination";
 import type { DevelopmentAccount } from "./data/mockAuth";
@@ -149,6 +149,7 @@ export default function App() {
   const [moodRecommendedWorkId, setMoodRecommendedWorkId] = useState("work-demo-001");
   const [moodArchive, setMoodArchive] = useState<{ date: string; quote: string; reflection: string }[]>(() => readLocalArray(MOOD_ARCHIVE_KEY));
   const [adminMessage, setAdminMessage] = useState("");
+  const [myWorkStatuses, setMyWorkStatuses] = useState<Awaited<ReturnType<typeof getMyWorkStatuses>>["items"]>([]);
   const [ownerQueue, setOwnerQueue] = useState<Awaited<ReturnType<typeof getOwnerModerationQueue>>["items"]>([]);
   const [ownerQueueLoading, setOwnerQueueLoading] = useState(false);
   const [ownerDecisionBusy, setOwnerDecisionBusy] = useState<string | null>(null);
@@ -235,6 +236,20 @@ export default function App() {
     }).catch(() => { /* No active Development session. */ });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!account?.id) {
+      setMyWorkStatuses([]);
+      return;
+    }
+    let active = true;
+    getMyWorkStatuses().then((result) => {
+      if (active) setMyWorkStatuses(result.items);
+    }).catch(() => {
+      if (active) setSaveMessage("Status karya belum dapat dimuat dari Spreadsheet Development.");
+    });
+    return () => { active = false; };
+  }, [account?.id]);
 
   useEffect(() => {
     if (!account?.id) {
@@ -1155,6 +1170,21 @@ export default function App() {
         </div>
         <p className="studio-disclaimer">Draf akun disimpan otomatis ke Spreadsheet Development setelah kamu berhenti mengetik sejenak. Kamu dapat membukanya kembali setelah login. Pengiriman untuk moderasi akan diaktifkan pada tahap berikutnya.</p>
       </section>
+
+      {account && (
+        <section className="moderation-section" aria-labelledby="my-work-status-title">
+          <div className="section-heading">
+            <div><p className="eyebrow">RUANG KARYA SAYA</p><h2 id="my-work-status-title">Status karya.</h2><p className="section-note">Status dibaca langsung dari Spreadsheet Development.</p></div>
+            <button type="button" className="account-chip" onClick={() => getMyWorkStatuses().then((result) => setMyWorkStatuses(result.items)).catch(() => setSaveMessage("Status karya gagal diperbarui."))}>Perbarui status</button>
+          </div>
+          <div className="submission-list">
+            {myWorkStatuses.length === 0 ? <p className="empty-drafts">Belum ada karya pada akun ini.</p> : myWorkStatuses.map((item) => {
+              const labels: Record<string, string> = { draft: "Draf", pending_review: "Menunggu tinjauan", published: "Diterbitkan", revision_requested: "Perlu revisi", rejected: "Ditolak" };
+              return <article className="submission-card" key={item.id}><div className="submission-main"><strong>{item.title}</strong><p>Status: {labels[item.status] || item.status}</p>{item.reviewNote && <p>Catatan Owner: {item.reviewNote}</p>}<small>Diperbarui: {item.updatedAt ? new Date(item.updatedAt).toLocaleString("id-ID") : "—"}</small></div></article>;
+            })}
+          </div>
+        </section>
+      )}
 
       <section className="moderation-section" aria-labelledby="moderation-title">
         <div className="section-heading">
