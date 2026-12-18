@@ -25,6 +25,13 @@ const FAVORITES_KEY = "ruangteduh-2-dev-favorites";
 const HISTORY_KEY = "ruangteduh-2-dev-reading-history";
 const BOOKMARKS_KEY = "ruangteduh-2-dev-bookmarks";
 const PREFERENCES_KEY = "ruangteduh-2-dev-reading-preferences";
+const COMMUNITY_KEY = "ruangteduh-2-dev-community";
+const FOLLOWS_KEY = "ruangteduh-2-dev-follows";
+const RATINGS_KEY = "ruangteduh-2-dev-ratings";
+const REPORTS_KEY = "ruangteduh-2-dev-reports";
+
+type CommunityComment = { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; reported?: boolean };
+type CommunityReport = { id: string; commentId: string; reporterId: string; reason: string; createdAt: string };
 
 type ReadingRecord = { workId: string; lastPage: number; lastReadAt: string };
 type BookmarkRecord = { workId: string; page: number; createdAt: string };
@@ -121,6 +128,17 @@ export default function App() {
   const [readingWorkId, setReadingWorkId] = useState<string | null>(null);
   const [readingPage, setReadingPage] = useState(0);
   const [readerFontSize, setReaderFontSize] = useState(() => readPreferences().fontSize);
+  const [communityComments, setCommunityComments] = useState<CommunityComment[]>(() => readLocalArray<CommunityComment>(COMMUNITY_KEY));
+  const [followedAuthorIds, setFollowedAuthorIds] = useState<string[]>(() => readLocalArray<string>(FOLLOWS_KEY));
+  const [ratings, setRatings] = useState<Record<string, Record<string, number>>>(() => {
+    if (!import.meta.env.DEV || typeof window === "undefined") return {};
+    try { return JSON.parse(window.localStorage.getItem(RATINGS_KEY) || "{}") as Record<string, Record<string, number>>; } catch { return {}; }
+  });
+  const [communityReports, setCommunityReports] = useState<CommunityReport[]>(() => readLocalArray<CommunityReport>(REPORTS_KEY));
+  const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
+  const [communityMessage, setCommunityMessage] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [authOpen, setAuthOpen] = useState(false);
   const [authEmail, setAuthEmail] = useState("");
@@ -153,6 +171,16 @@ export default function App() {
       window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ atmosphere: selectedAtmosphere, fontSize: readerFontSize }));
     } catch { /* development-only preferences */ }
   }, [selectedAtmosphere, readerFontSize]);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    try {
+      window.localStorage.setItem(COMMUNITY_KEY, JSON.stringify(communityComments));
+      window.localStorage.setItem(FOLLOWS_KEY, JSON.stringify(followedAuthorIds));
+      window.localStorage.setItem(RATINGS_KEY, JSON.stringify(ratings));
+      window.localStorage.setItem(REPORTS_KEY, JSON.stringify(communityReports));
+    } catch { /* development-only community data */ }
+  }, [communityComments, followedAuthorIds, ratings, communityReports]);
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
@@ -217,6 +245,55 @@ export default function App() {
     setReadingWorkId(workId);
     setReadingPage(page);
     setReadingHistory((current) => [{ workId, lastPage: page, lastReadAt: now }, ...current.filter((item) => item.workId !== workId)]);
+  };
+
+  const requireCommunityAccount = () => {
+    if (account) return true;
+    setAuthOpen(true);
+    setAuthMode("register");
+    setAuthMessage("Masuk atau daftar untuk ikut berinteraksi di komunitas.");
+    setCommunityMessage("Kamu perlu masuk untuk menggunakan fitur komunitas.");
+    return false;
+  };
+
+  const addCommunityComment = (workId: string, parentId: string | null = null) => {
+    if (!requireCommunityAccount()) return;
+    const value = (parentId ? replyInputs[parentId] : commentInputs[workId])?.trim() ?? "";
+    if (value.length < 2 || value.length > 600) {
+      setCommunityMessage("Komentar harus berisi 2–600 karakter.");
+      return;
+    }
+    const next: CommunityComment = {
+      id: `comment-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      workId, parentId, authorId: account!.id, authorName: account!.penName,
+      content: value, createdAt: new Date().toISOString(),
+    };
+    setCommunityComments((current) => [...current, next]);
+    if (parentId) setReplyInputs((current) => ({ ...current, [parentId]: "" }));
+    else setCommentInputs((current) => ({ ...current, [workId]: "" }));
+    setReplyTo(null);
+    setCommunityMessage("Komentar tersimpan di simulasi Development.");
+  };
+
+  const rateWork = (workId: string, score: number) => {
+    if (!requireCommunityAccount()) return;
+    setRatings((current) => ({ ...current, [workId]: { ...(current[workId] ?? {}), [account!.id]: score } }));
+    setCommunityMessage("Penilaian diperbarui di simulasi Development.");
+  };
+
+  const toggleFollow = (authorId: string) => {
+    if (!requireCommunityAccount()) return;
+    setFollowedAuthorIds((current) => current.includes(authorId) ? current.filter((id) => id !== authorId) : [...current, authorId]);
+  };
+
+  const reportCommunityComment = (commentId: string) => {
+    if (!requireCommunityAccount()) return;
+    if (communityReports.some((report) => report.commentId === commentId && report.reporterId === account!.id)) {
+      setCommunityMessage("Komentar ini sudah pernah kamu laporkan.");
+      return;
+    }
+    setCommunityReports((current) => [...current, { id: `report-${Date.now()}`, commentId, reporterId: account!.id, reason: "Perlu ditinjau moderator", createdAt: new Date().toISOString() }]);
+    setCommunityMessage("Laporan dicatat untuk simulasi moderasi.");
   };
 
   const toggleFavorite = (workId: string) => {
@@ -480,10 +557,50 @@ export default function App() {
                   <button type="button" className="reader-link" onClick={() => openReader(work.id)}>Baca karya</button>
                   <button type="button" className={`favorite-button ${favoriteIds.includes(work.id) ? "is-favorite" : ""}`} aria-pressed={favoriteIds.includes(work.id)} onClick={() => toggleFavorite(work.id)}>{favoriteIds.includes(work.id) ? "♥ Tersimpan" : "♡ Favorit"}</button>
                 </div>
+                <div className="story-community">
+                  <div className="community-author-row">
+                    <span>Penulis: {author?.penName ?? "Penulis RuangTeduh"}</span>
+                    {author && <button type="button" className="follow-button" aria-pressed={followedAuthorIds.includes(author.id)} onClick={() => toggleFollow(author.id)}>{followedAuthorIds.includes(author.id) ? "✓ Mengikuti" : "+ Ikuti penulis"}</button>}
+                  </div>
+                  <div className="rating-row">
+                    <span>Penilaian pembaca</span>
+                    <div className="rating-stars" aria-label="Beri penilaian 1 sampai 5 bintang">
+                      {[1,2,3,4,5].map((score) => <button type="button" key={score} aria-label={`${score} bintang`} aria-pressed={Boolean(account && ratings[work.id]?.[account.id] === score)} onClick={() => rateWork(work.id, score)}>{(account && (ratings[work.id]?.[account.id] ?? 0) >= score) ? "★" : "☆"}</button>)}
+                    </div>
+                    <span>{Object.values(ratings[work.id] ?? {}).length ? (Object.values(ratings[work.id] ?? {}).reduce((sum, score) => sum + score, 0) / Object.values(ratings[work.id] ?? {}).length).toFixed(1) : "—"}</span>
+                  </div>
+                  <div className="comment-list">
+                    {(communityComments.filter((comment) => comment.workId === work.id && !comment.parentId)).map((comment) => (
+                      <div className="community-comment" key={comment.id}>
+                        <div className="comment-meta"><strong>{comment.authorName}</strong><span>{new Date(comment.createdAt).toLocaleDateString("id-ID")}</span></div>
+                        <p>{comment.content}</p>
+                        <div className="comment-tools">
+                          <button type="button" onClick={() => { if (requireCommunityAccount()) setReplyTo(replyTo === comment.id ? null : comment.id); }}>Balas</button>
+                          {account?.id !== comment.authorId && <button type="button" onClick={() => reportCommunityComment(comment.id)}>Laporkan</button>}
+                        </div>
+                        {communityComments.filter((reply) => reply.parentId === comment.id).map((reply) => <div className="community-reply" key={reply.id}><div className="comment-meta"><strong>{reply.authorName}</strong><span>Balasan</span></div><p>{reply.content}</p></div>)}
+                        {replyTo === comment.id && <div className="reply-form"><textarea className="studio-input" rows={2} maxLength={600} value={replyInputs[comment.id] ?? ""} onChange={(event) => setReplyInputs((current) => ({ ...current, [comment.id]: event.target.value }))} placeholder="Tulis balasan…" /><button type="button" className="reader-link" onClick={() => addCommunityComment(work.id, comment.id)}>Kirim balasan</button></div>}
+                      </div>
+                    ))}
+                    {communityComments.filter((comment) => comment.workId === work.id && !comment.parentId).length === 0 && <p className="no-comments">Belum ada komentar. Mulai percakapan yang hangat.</p>}
+                  </div>
+                  <div className="comment-compose">
+                    <textarea className="studio-input" rows={2} maxLength={600} value={commentInputs[work.id] ?? ""} onChange={(event) => setCommentInputs((current) => ({ ...current, [work.id]: event.target.value }))} placeholder={account ? "Tulis komentar yang baik…" : "Masuk untuk ikut berkomentar"} />
+                    <button type="button" className="reader-link" onClick={() => addCommunityComment(work.id)}>Kirim komentar</button>
+                  </div>
+                </div>
               </article>
             );
           })}
         </div>
+      </section>
+
+      <section className="community-section" aria-labelledby="community-title">
+        <div className="section-heading">
+          <div><p className="eyebrow">KOMUNITAS RUANGTEDUH</p><h2 id="community-title">Tumbuh bersama penulis lain.</h2><p className="section-note">Ikuti penulis, beri apresiasi, dan bangun percakapan yang saling menghargai.</p></div>
+          <span className="preview-count">{followedAuthorIds.length} penulis diikuti</span>
+        </div>
+        {communityMessage && <p className="community-feedback" role="status">{communityMessage}</p>}
       </section>
 
       <section className="library-section" aria-labelledby="library-title">
