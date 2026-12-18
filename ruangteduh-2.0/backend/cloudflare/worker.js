@@ -228,7 +228,7 @@ export default {
         "/api/v1/auth/login": "login",
         "/api/v1/auth/logout": "logout"
       };
-      action = routeActions[incoming.pathname] || "";
+      const action = routeActions[incoming.pathname] || "";
       if (!action) return jsonResponse(failure("NOT_FOUND", "Rute API Development tidak ditemukan.", requestId), 404, origin, allowedOrigin);
       if (action === "register") body.verificationOrigin = allowedOrigin;
       if (action === "logout") body.sessionToken = readSessionCookie(request);
