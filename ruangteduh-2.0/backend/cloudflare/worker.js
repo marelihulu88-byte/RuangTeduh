@@ -25,7 +25,8 @@ function jsonResponse(payload, status, origin, allowedOrigin) {
   };
   if (origin && allowedOrigin && origin === allowedOrigin) {
     headers["Access-Control-Allow-Origin"] = allowedOrigin;
-    headers["Access-Control-Allow-Methods"] = "GET, OPTIONS";
+    headers["Access-Control-Allow-Credentials"] = "true";
+    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Accept, Content-Type, X-Requested-With";
     headers["Access-Control-Max-Age"] = "600";
   }
@@ -80,7 +81,7 @@ async function callAppsScriptPost(base, action, body, requestId) {
 
 function readSessionCookie(request) {
   const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(/(?:^|;\\s*)rt2_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)rt2_session=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : "";
 }
 
@@ -195,6 +196,7 @@ export default {
         status: 204,
         headers: {
           "Access-Control-Allow-Origin": allowedOrigin,
+          "Access-Control-Allow-Credentials": "true",
           "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
           "Access-Control-Allow-Headers": "Accept, Content-Type, X-Requested-With",
           "Access-Control-Max-Age": "600",
