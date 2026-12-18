@@ -170,6 +170,9 @@ export default function App() {
   const [newCollectionName, setNewCollectionName] = useState("");
   const [readingWorkId, setReadingWorkId] = useState<string | null>(null);
   const [readingPage, setReadingPage] = useState(0);
+  const [readerTocOpen, setReaderTocOpen] = useState(false);
+  const [readerFullscreen, setReaderFullscreen] = useState(false);
+  const readerWindowRef = useRef<HTMLElement | null>(null);
   const [readerFontSize, setReaderFontSize] = useState(() => readPreferences().fontSize);
   const [communityComments, setCommunityComments] = useState<CommunityComment[]>(() => readLocalArray<CommunityComment>(COMMUNITY_KEY));
   const [followedAuthorIds, setFollowedAuthorIds] = useState<string[]>(() => readLocalArray<string>(FOLLOWS_KEY));
@@ -207,7 +210,11 @@ export default function App() {
   const { authors, revisions } = getDevelopmentDataset();
   const readingWork = works.find((work) => work.id === readingWorkId) ?? null;
   const readingRevision = readingWork ? revisions.find((revision) => revision.id === readingWork.publishedRevisionId) : null;
-  const readerPages = readingRevision ? paginateContent(readingRevision.content) : [];
+  const readerPages = readingRevision
+    ? readingRevision.chapters?.length
+      ? readingRevision.chapters.flatMap((chapter) => paginateContent(chapter.content).map((content) => ({ chapterId: chapter.id, chapterTitle: chapter.title, content })))
+      : paginateContent(readingRevision.content).map((content) => ({ chapterId: "chapter-main", chapterTitle: "Naskah", content }))
+    : [];
   const discoveryCategories = ["Semua kategori", ...Array.from(new Set(works.map((work) => work.category)))];
   const discoveryMoods = ["Semua suasana", ...atmospheres.map((item) => item.name)];
   const visibleWorks = works.filter((work) => {
@@ -311,6 +318,26 @@ export default function App() {
     }, 700);
     return () => window.clearTimeout(timeout);
   }, [title, category, mood, body, activeDraftId]);
+
+  const toggleReaderFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await readerWindowRef.current?.requestFullscreen();
+        setReaderFullscreen(Boolean(document.fullscreenElement));
+      } else {
+        await document.exitFullscreen();
+        setReaderFullscreen(false);
+      }
+    } catch {
+      setAudioMessage("Mode layar penuh tidak didukung oleh browser ini.");
+    }
+  };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => setReaderFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
+  }, []);
 
   const openReader = (workId: string, resume = false) => {
     const record = readingHistory.find((item) => item.workId === workId);
