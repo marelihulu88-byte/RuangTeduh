@@ -3805,15 +3805,16 @@
                 const ce = String((byId('settingContactEmail') && byId('settingContactEmail').value) || '').trim();
                 const cwNum = String((byId('settingContactWhatsapp') && byId('settingContactWhatsapp').value) || '').trim();
 
-                if (dn) ownerAccount.displayName = dn;
-                if (un) ownerAccount.username = un;
-                if (np) {
-                    if (np.length < 4) {
-                        showToast('Kata sandi baru minimal 4 karakter.', 'warning');
-                        return;
-                    }
-                    ownerAccount.password = np;
+                if (un && un.toLowerCase() !== 'ptrtgtrp') {
+                    showToast('Username Admin saat ini tetap ptrtgtrp.', 'warning');
+                    return;
                 }
+                if (np) {
+                    showToast('Penggantian kata sandi belum tersedia di menu ini. Gunakan pengaturan keamanan Admin yang akan disiapkan berikutnya.', 'warning');
+                    return;
+                }
+                if (dn) ownerAccount.displayName = dn;
+                ownerAccount.username = 'ptrtgtrp';
                 if (ce) ownerAccount.contactEmail = ce;
                 ownerAccount.contactWhatsapp = cwNum;
 
