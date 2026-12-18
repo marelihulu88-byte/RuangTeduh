@@ -152,6 +152,12 @@ function doGet(e) {
     if (action === "public_work") {
       return handlePublicWork_(params, requestId);
     }
+    if (action === "verify_email") {
+      return handleVerifyEmail_(params, requestId);
+    }
+    if (action === "account_me") {
+      return handleAccountMe_(params, requestId);
+    }
 
     if (action !== "health") {
       return jsonResponse_({
@@ -391,5 +397,407 @@ function handlePublicWork_(params, requestId) {
       error: { code: "PUBLIC_READ_FAILED", message: "Detail karya publik Development gagal dibaca." },
       requestId: requestId,
     });
+  }
+}
+
+
+/* ============================================================
+   AUTHENTICATION — DEVELOPMENT ONLY
+   Email verification, password hashing, server-side sessions.
+   No role can be selected by the registrant.
+   ============================================================ */
+
+const RT2_AUTH = Object.freeze({
+  passwordIterations: 12000,
+  sessionDays: 7,
+  verificationMinutes: 30,
+  maxLoginAttempts: 5,
+  loginWindowMinutes: 15
+});
+
+function doPost(e) {
+  var requestId = Utilities.getUuid();
+  try {
+    var body = {};
+    if (e && e.postData && e.postData.contents) {
+      body = JSON.parse(e.postData.contents);
+    }
+    var action = String(body.action || "").trim().toLowerCase();
+    if (action === "register") return handleRegister_(body, requestId);
+    if (action === "login") return handleLogin_(body, requestId);
+    if (action === "logout") return handleLogout_(body, requestId);
+    return jsonResponse_({
+      ok: false,
+      error: { code: "NOT_FOUND", message: "Rute Development tidak ditemukan." },
+      requestId: requestId
+    });
+  } catch (error) {
+    console.error("Development auth POST failed", {
+      requestId: requestId,
+      message: String(error && error.message ? error.message : error)
+    });
+    return jsonResponse_({
+      ok: false,
+      error: { code: "REQUEST_FAILED", message: "Permintaan akun tidak dapat diproses." },
+      requestId: requestId
+    });
+  }
+}
+
+function handleRegister_(body, requestId) {
+  var email = normalizeEmail_(body.email);
+  var password = String(body.password || "");
+  var penName = String(body.penName || "").trim();
+  var origin = String(body.verificationOrigin || "").trim();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return authError_("VALIDATION_ERROR", "Format email belum benar.", requestId);
+  }
+  if (password.length < 10 || password.length > 128) {
+    return authError_("VALIDATION_ERROR", "Kata sandi harus terdiri dari 10–128 karakter.", requestId);
+  }
+  if (penName.length < 2 || penName.length > 60) {
+    return authError_("VALIDATION_ERROR", "Nama pena harus terdiri dari 2–60 karakter.", requestId);
+  }
+  if (!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(origin)) {
+    return authError_("INVALID_ORIGIN", "Alamat verifikasi tidak valid.", requestId);
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = getDevelopmentSpreadsheet_();
+    var users = ss.getSheetByName("USERS");
+    var rows = users.getDataRange().getValues();
+    var headers = rows[0].map(String);
+    var ix = headerMap_(headers);
+    for (var i = 1; i < rows.length; i++) {
+      if (normalizeEmail_(rows[i][ix.email]) === email) {
+        return authError_("EMAIL_UNAVAILABLE", "Email sudah terdaftar. Silakan masuk atau minta bantuan pemulihan akun.", requestId);
+      }
+    }
+
+    var userId = Utilities.getUuid();
+    var salt = Utilities.getUuid().replace(/-/g, "");
+    var passwordHash = hashPassword_(password, salt);
+    var now = new Date();
+    users.appendRow([
+      userId,
+      email,
+      email,
+      salt + ":" + passwordHash,
+      penName,
+      "member",
+      now,
+      "pending_verification"
+    ]);
+
+    var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+    var expiresAt = new Date(now.getTime() + RT2_AUTH.verificationMinutes * 60000);
+    var settings = ss.getSheetByName("APP_SETTINGS");
+    settings.appendRow([
+      "email_verification:" + email,
+      JSON.stringify({
+        userId: userId,
+        tokenHash: sha256Hex_(token),
+        expiresAt: expiresAt.toISOString()
+      }),
+      now
+    ]);
+
+    MailApp.sendEmail({
+      to: email,
+      subject: "Verifikasi akun RuangTeduh",
+      body: "Halo " + penName + ",\n\nUntuk mengaktifkan akun RuangTeduh, buka tautan berikut dalam 30 menit:\n\n" +
+        origin + "/?verify_email=" + encodeURIComponent(token) +
+        "\n\nJika kamu tidak membuat akun ini, abaikan email ini.\n\nRuangTeduh"
+    });
+
+    return jsonResponse_({
+      ok: true,
+      data: {
+        verificationRequired: true,
+        email: email,
+        message: "Akun dibuat. Periksa email untuk mengaktifkannya."
+      },
+      requestId: requestId
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleVerifyEmail_(params, requestId) {
+  var token = String(params.token || "").trim();
+  if (!token || token.length > 128) {
+    return authError_("INVALID_VERIFICATION", "Tautan verifikasi tidak valid.", requestId);
+  }
+
+  var ss = getDevelopmentSpreadsheet_();
+  var settings = ss.getSheetByName("APP_SETTINGS");
+  var values = settings.getDataRange().getValues();
+  var foundRow = -1;
+  var record = null;
+
+  for (var i = values.length - 1; i >= 1; i--) {
+    var key = String(values[i][0] || "");
+    if (key.indexOf("email_verification:") !== 0) continue;
+    try {
+      var candidate = JSON.parse(String(values[i][1] || "{}"));
+      if (candidate.tokenHash === sha256Hex_(token)) {
+        foundRow = i + 1;
+        record = candidate;
+        break;
+      }
+    } catch (ignore) {}
+  }
+
+  if (!record || new Date(record.expiresAt).getTime() < Date.now()) {
+    return authError_("VERIFICATION_EXPIRED", "Tautan verifikasi tidak berlaku atau sudah kedaluwarsa.", requestId);
+  }
+
+  var users = ss.getSheetByName("USERS");
+  var userValues = users.getDataRange().getValues();
+  var userHeaders = userValues[0].map(String);
+  var ix = headerMap_(userHeaders);
+  var activated = false;
+
+  for (var j = 1; j < userValues.length; j++) {
+    if (String(userValues[j][ix.id]) === String(record.userId)) {
+      if (String(userValues[j][ix.status]) !== "pending_verification") {
+        return authError_("ALREADY_VERIFIED", "Akun sudah diverifikasi. Silakan masuk.", requestId);
+      }
+      users.getRange(j + 1, ix.status + 1).setValue("active");
+      activated = true;
+      break;
+    }
+  }
+
+  if (!activated) return authError_("ACCOUNT_NOT_FOUND", "Akun tidak ditemukan.", requestId);
+  settings.deleteRow(foundRow);
+
+  return jsonResponse_({
+    ok: true,
+    data: { verified: true, message: "Email berhasil diverifikasi. Silakan masuk." },
+    requestId: requestId
+  });
+}
+
+function handleLogin_(body, requestId) {
+  var email = normalizeEmail_(body.email);
+  var password = String(body.password || "");
+  if (!email || !password || password.length > 128) {
+    return authError_("INVALID_CREDENTIALS", "Email atau kata sandi tidak cocok.", requestId);
+  }
+
+  var ss = getDevelopmentSpreadsheet_();
+  var users = ss.getSheetByName("USERS");
+  var rows = users.getDataRange().getValues();
+  var ix = headerMap_(rows[0].map(String));
+  var userRow = null;
+  var userRowNumber = 0;
+
+  for (var i = 1; i < rows.length; i++) {
+    if (normalizeEmail_(rows[i][ix.email]) === email) {
+      userRow = rows[i];
+      userRowNumber = i + 1;
+      break;
+    }
+  }
+
+  var attempt = checkLoginRateLimit_(ss, email);
+  if (!attempt.allowed) {
+    return authError_("RATE_LIMITED", "Terlalu banyak percobaan. Coba lagi nanti.", requestId);
+  }
+
+  if (!userRow) {
+    recordLoginFailure_(ss, email);
+    return authError_("INVALID_CREDENTIALS", "Email atau kata sandi tidak cocok.", requestId);
+  }
+
+  var stored = String(userRow[ix.password_hash] || "").split(":");
+  if (stored.length !== 2 || !constantTimeEqual_(hashPassword_(password, stored[0]), stored[1])) {
+    recordLoginFailure_(ss, email);
+    return authError_("INVALID_CREDENTIALS", "Email atau kata sandi tidak cocok.", requestId);
+  }
+
+  if (String(userRow[ix.status]) !== "active") {
+    return authError_("EMAIL_NOT_VERIFIED", "Verifikasi email terlebih dahulu sebelum masuk.", requestId);
+  }
+
+  clearLoginFailures_(ss, email);
+  var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+  var now = new Date();
+  var expiresAt = new Date(now.getTime() + RT2_AUTH.sessionDays * 86400000);
+  ss.getSheetByName("SESSIONS").appendRow([
+    sha256Hex_(token),
+    String(userRow[ix.id]),
+    expiresAt.toISOString(),
+    now
+  ]);
+
+  return jsonResponse_({
+    ok: true,
+    data: {
+      sessionToken: token,
+      expiresAt: expiresAt.toISOString(),
+      account: {
+        id: String(userRow[ix.id]),
+        email: email,
+        penName: String(userRow[ix.display_name] || ""),
+        bio: "",
+        avatarUrl: null
+      }
+    },
+    requestId: requestId
+  });
+}
+
+function handleLogout_(body, requestId) {
+  var token = String(body.sessionToken || "").trim();
+  if (token) {
+    var ss = getDevelopmentSpreadsheet_();
+    var sessions = ss.getSheetByName("SESSIONS");
+    var values = sessions.getDataRange().getValues();
+    var tokenHash = sha256Hex_(token);
+    for (var i = values.length - 1; i >= 1; i--) {
+      if (constantTimeEqual_(String(values[i][0] || ""), tokenHash)) {
+        sessions.deleteRow(i + 1);
+      }
+    }
+  }
+  return jsonResponse_({ ok: true, data: { loggedOut: true }, requestId: requestId });
+}
+
+function handleAccountMe_(params, requestId) {
+  var token = String(params.sessionToken || "").trim();
+  if (!token) return authError_("UNAUTHENTICATED", "Silakan masuk terlebih dahulu.", requestId);
+
+  var ss = getDevelopmentSpreadsheet_();
+  var sessions = ss.getSheetByName("SESSIONS").getDataRange().getValues();
+  var tokenHash = sha256Hex_(token);
+  var userId = "";
+  for (var i = 1; i < sessions.length; i++) {
+    if (constantTimeEqual_(String(sessions[i][0] || ""), tokenHash) &&
+        new Date(sessions[i][2]).getTime() > Date.now()) {
+      userId = String(sessions[i][1] || "");
+      break;
+    }
+  }
+  if (!userId) return authError_("UNAUTHENTICATED", "Sesi tidak berlaku. Silakan masuk kembali.", requestId);
+
+  var users = ss.getSheetByName("USERS").getDataRange().getValues();
+  var ix = headerMap_(users[0].map(String));
+  for (var j = 1; j < users.length; j++) {
+    if (String(users[j][ix.id]) === userId && String(users[j][ix.status]) === "active") {
+      return jsonResponse_({
+        ok: true,
+        data: {
+          id: userId,
+          email: String(users[j][ix.email]),
+          penName: String(users[j][ix.display_name] || ""),
+          bio: "",
+          avatarUrl: null
+        },
+        requestId: requestId
+      });
+    }
+  }
+  return authError_("UNAUTHENTICATED", "Sesi tidak berlaku. Silakan masuk kembali.", requestId);
+}
+
+function normalizeEmail_(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function headerMap_(headers) {
+  var map = {};
+  headers.forEach(function(name, index) { map[String(name)] = index; });
+  return map;
+}
+
+function hashPassword_(password, salt) {
+  var key = Utilities.newBlob(String(password)).getBytes();
+  var value = Utilities.computeHmacSha256Signature(String(salt), key);
+  for (var i = 1; i < RT2_AUTH.passwordIterations; i++) {
+    value = Utilities.computeHmacSha256Signature(bytesToHex_(value), key);
+  }
+  return bytesToHex_(value);
+}
+
+function sha256Hex_(value) {
+  return bytesToHex_(Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(value),
+    Utilities.Charset.UTF_8
+  ));
+}
+
+function bytesToHex_(bytes) {
+  return bytes.map(function(byte) {
+    var value = (byte + 256) % 256;
+    return ("0" + value.toString(16)).slice(-2);
+  }).join("");
+}
+
+function constantTimeEqual_(a, b) {
+  a = String(a);
+  b = String(b);
+  if (a.length !== b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function authError_(code, message, requestId) {
+  return jsonResponse_({
+    ok: false,
+    error: { code: code, message: message },
+    requestId: requestId
+  });
+}
+
+function checkLoginRateLimit_(ss, email) {
+  var sheet = ss.getSheetByName("LOGIN_ATTEMPTS");
+  var values = sheet.getDataRange().getValues();
+  var key = "login:" + sha256Hex_(email).slice(0, 24);
+  var now = Date.now();
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === key) {
+      var started = new Date(values[i][2]).getTime();
+      if (now - started < RT2_AUTH.loginWindowMinutes * 60000 &&
+          Number(values[i][1]) >= RT2_AUTH.maxLoginAttempts) {
+        return { allowed: false };
+      }
+    }
+  }
+  return { allowed: true };
+}
+
+function recordLoginFailure_(ss, email) {
+  var sheet = ss.getSheetByName("LOGIN_ATTEMPTS");
+  var values = sheet.getDataRange().getValues();
+  var key = "login:" + sha256Hex_(email).slice(0, 24);
+  var now = new Date();
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][0]) === key) {
+      var started = new Date(values[i][2]).getTime();
+      if (Date.now() - started < RT2_AUTH.loginWindowMinutes * 60000) {
+        sheet.getRange(i + 1, 2).setValue(Number(values[i][1]) + 1);
+        return;
+      }
+      sheet.getRange(i + 1, 2, 1, 2).setValues([[1, now]]);
+      return;
+    }
+  }
+  sheet.appendRow([key, 1, now]);
+}
+
+function clearLoginFailures_(ss, email) {
+  var sheet = ss.getSheetByName("LOGIN_ATTEMPTS");
+  var values = sheet.getDataRange().getValues();
+  var key = "login:" + sha256Hex_(email).slice(0, 24);
+  for (var i = values.length - 1; i >= 1; i--) {
+    if (String(values[i][0]) === key) sheet.deleteRow(i + 1);
   }
 }
