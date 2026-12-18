@@ -159,6 +159,9 @@ function doGet(e) {
     if (action === "account_me") {
       return handleAccountMe_(params, requestId);
     }
+    if (action === "my_drafts") {
+      return handleMyDrafts_(params, requestId);
+    }
 
     if (action !== "health") {
       return jsonResponse_({
@@ -427,6 +430,8 @@ function doPost(e) {
     if (action === "register") return handleRegister_(body, requestId);
     if (action === "login") return handleLogin_(body, requestId);
     if (action === "logout") return handleLogout_(body, requestId);
+    if (action === "save_draft") return handleSaveDraft_(body, requestId);
+    if (action === "delete_draft") return handleDeleteDraft_(body, requestId);
     return jsonResponse_({
       ok: false,
       error: { code: "NOT_FOUND", message: "Rute Development tidak ditemukan." },
@@ -713,6 +718,179 @@ function handleAccountMe_(params, requestId) {
     }
   }
   return authError_("UNAUTHENTICATED", "Sesi tidak berlaku. Silakan masuk kembali.", requestId);
+}
+
+
+/* ============================================================
+   WRITER STUDIO — PRIVATE DEVELOPMENT DRAFTS
+   Drafts are stored in POSTS and are always private until a
+   separate moderation/publication workflow explicitly approves.
+   ============================================================ */
+
+function getAuthenticatedUserContext_(token) {
+  token = String(token || "").trim();
+  if (!token) return null;
+  var ss = getDevelopmentSpreadsheet_();
+  var sessionSheet = ss.getSheetByName("SESSIONS");
+  var sessionRows = sessionSheet.getDataRange().getValues();
+  var tokenHash = sha256Hex_(token);
+  var userId = "";
+  for (var i = 1; i < sessionRows.length; i++) {
+    if (constantTimeEqual_(String(sessionRows[i][0] || ""), tokenHash) &&
+        new Date(sessionRows[i][2]).getTime() > Date.now()) {
+      userId = String(sessionRows[i][1] || "");
+      break;
+    }
+  }
+  if (!userId) return null;
+  var userRows = ss.getSheetByName("USERS").getDataRange().getValues();
+  var userIndex = headerMap_(userRows[0].map(String));
+  for (var j = 1; j < userRows.length; j++) {
+    if (String(userRows[j][userIndex.id]) === userId &&
+        String(userRows[j][userIndex.status]) === "active") {
+      return {
+        spreadsheet: ss,
+        userId: userId,
+        email: String(userRows[j][userIndex.email] || ""),
+        penName: String(userRows[j][userIndex.display_name] || "")
+      };
+    }
+  }
+  return null;
+}
+
+function handleMyDrafts_(params, requestId) {
+  try {
+    var context = getAuthenticatedUserContext_(params.sessionToken);
+    if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali untuk melihat draf.", requestId);
+    var sheet = context.spreadsheet.getSheetByName("POSTS");
+    var values = sheet.getDataRange().getValues();
+    var index = headerMap_(values[0].map(String));
+    var drafts = [];
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      if (String(row[index.user_id] || "") !== context.userId) continue;
+      var status = String(row[index.status] || "").toLowerCase();
+      if (status !== "draft") continue;
+      drafts.push({
+        id: String(row[index.id] || ""),
+        title: String(row[index.title] || ""),
+        category: String(row[index.type] || "Cerita"),
+        mood: String(row[index.mood] || "Golden Afternoon"),
+        content: String(row[index.content] || ""),
+        updatedAt: row[index.updated_at] instanceof Date
+          ? row[index.updated_at].toISOString()
+          : String(row[index.updated_at] || "")
+      });
+    }
+    drafts.sort(function(a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
+    return jsonResponse_({ ok: true, data: { items: drafts }, requestId: requestId });
+  } catch (error) {
+    console.error("My drafts read failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("DRAFTS_READ_FAILED", "Draf belum dapat dimuat. Coba lagi.", requestId);
+  }
+}
+
+function handleSaveDraft_(body, requestId) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var context = getAuthenticatedUserContext_(body.sessionToken);
+    if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali sebelum menyimpan draf.", requestId);
+    var title = String(body.title || "").trim();
+    var category = String(body.category || "Cerita").trim();
+    var mood = String(body.mood || "Golden Afternoon").trim();
+    var content = String(body.content || "");
+    var id = String(body.id || "").trim();
+    if (title.length > 120 || category.length < 1 || category.length > 40 ||
+        mood.length < 1 || mood.length > 60 || content.length > 50000 ||
+        (id && id.length > 128)) {
+      return authError_("VALIDATION_ERROR", "Judul, kategori, suasana, atau isi draf melewati batas yang diizinkan.", requestId);
+    }
+    var sheet = context.spreadsheet.getSheetByName("POSTS");
+    var values = sheet.getDataRange().getValues();
+    var index = headerMap_(values[0].map(String));
+    var now = new Date();
+    var rowNumber = -1;
+    var createdAt = now;
+    if (id) {
+      for (var i = 1; i < values.length; i++) {
+        if (String(values[i][index.id] || "") === id) {
+          if (String(values[i][index.user_id] || "") !== context.userId) {
+            return authError_("NOT_FOUND", "Draf tidak ditemukan.", requestId);
+          }
+          if (String(values[i][index.status] || "").toLowerCase() !== "draft") {
+            return authError_("DRAFT_LOCKED", "Draf ini sudah masuk proses peninjauan dan tidak dapat diubah dari editor.", requestId);
+          }
+          rowNumber = i + 1;
+          createdAt = values[i][index.created_at] || now;
+          break;
+        }
+      }
+      if (rowNumber < 0) return authError_("NOT_FOUND", "Draf tidak ditemukan.", requestId);
+    } else {
+      id = Utilities.getUuid();
+    }
+
+    var row = new Array(values[0].length).fill("");
+    row[index.id] = id;
+    row[index.user_id] = context.userId;
+    row[index.type] = category;
+    row[index.title] = title;
+    row[index.content] = content;
+    row[index.mood] = mood;
+    row[index.visibility] = "private";
+    row[index.status] = "draft";
+    row[index.author_name] = context.penName;
+    row[index.created_at] = createdAt;
+    row[index.updated_at] = now;
+    if (rowNumber > 0) {
+      sheet.getRange(rowNumber, 1, 1, row.length).setValues([row]);
+    } else {
+      sheet.appendRow(row);
+    }
+    return jsonResponse_({
+      ok: true,
+      data: {
+        draft: { id: id, title: title, category: category, mood: mood, content: content, updatedAt: now.toISOString() }
+      },
+      requestId: requestId
+    });
+  } catch (error) {
+    console.error("Draft save failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("DRAFT_SAVE_FAILED", "Draf belum berhasil disimpan. Coba lagi.", requestId);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleDeleteDraft_(body, requestId) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var context = getAuthenticatedUserContext_(body.sessionToken);
+    if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali sebelum menghapus draf.", requestId);
+    var id = String(body.id || "").trim();
+    if (!id || id.length > 128) return authError_("VALIDATION_ERROR", "ID draf tidak valid.", requestId);
+    var sheet = context.spreadsheet.getSheetByName("POSTS");
+    var values = sheet.getDataRange().getValues();
+    var index = headerMap_(values[0].map(String));
+    for (var i = values.length - 1; i >= 1; i--) {
+      if (String(values[i][index.id] || "") !== id) continue;
+      if (String(values[i][index.user_id] || "") !== context.userId ||
+          String(values[i][index.status] || "").toLowerCase() !== "draft") {
+        return authError_("NOT_FOUND", "Draf tidak ditemukan atau sudah dikunci.", requestId);
+      }
+      sheet.deleteRow(i + 1);
+      return jsonResponse_({ ok: true, data: { deleted: true, id: id }, requestId: requestId });
+    }
+    return authError_("NOT_FOUND", "Draf tidak ditemukan.", requestId);
+  } catch (error) {
+    console.error("Draft delete failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("DRAFT_DELETE_FAILED", "Draf belum berhasil dihapus. Coba lagi.", requestId);
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function normalizeEmail_(value) {
