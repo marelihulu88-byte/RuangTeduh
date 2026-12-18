@@ -1169,10 +1169,17 @@
                                    class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-slate-100 focus:outline-none focus:border-lamp-400/70">
                         </div>
                     </div>
-                    <div>
-                        <label for="settingNewPassword" class="block text-xs font-medium text-slate-300 mb-1.5">Kata Sandi Baru (kosongkan jika tidak diubah)</label>
-                        <input id="settingNewPassword" type="password" placeholder="Minimal 4 karakter"
-                               class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="settingCurrentPassword" class="block text-xs font-medium text-slate-300 mb-1.5">Kata Sandi Admin Saat Ini</label>
+                            <input id="settingCurrentPassword" type="password" autocomplete="current-password" placeholder="Isi jika ingin mengganti sandi"
+                                   class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
+                        </div>
+                        <div>
+                            <label for="settingNewPassword" class="block text-xs font-medium text-slate-300 mb-1.5">Kata Sandi Admin Baru</label>
+                            <input id="settingNewPassword" type="password" autocomplete="new-password" placeholder="Minimal 12 karakter"
+                                   class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
+                        </div>
                     </div>
                     <div class="pt-3 border-t border-slate-500/15 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <div>
@@ -3668,6 +3675,7 @@
 
                 const dn = String((byId('settingDisplayName') && byId('settingDisplayName').value) || '').trim();
                 const un = String((byId('settingUsername') && byId('settingUsername').value) || '').trim();
+                const currentPassword = String((byId('settingCurrentPassword') && byId('settingCurrentPassword').value) || '');
                 const np = String((byId('settingNewPassword') && byId('settingNewPassword').value) || '');
                 const ce = String((byId('settingContactEmail') && byId('settingContactEmail').value) || '').trim();
                 const cwNum = String((byId('settingContactWhatsapp') && byId('settingContactWhatsapp').value) || '').trim();
@@ -3677,8 +3685,21 @@
                     return;
                 }
                 if (np) {
-                    showToast('Penggantian kata sandi belum tersedia di menu ini. Gunakan pengaturan keamanan Admin yang akan disiapkan berikutnya.', 'warning');
-                    return;
+                    if (!currentPassword) {
+                        showToast('Masukkan kata sandi Admin saat ini untuk menggantinya.', 'warning');
+                        return;
+                    }
+                    if (np.length < 12) {
+                        showToast('Kata sandi baru minimal 12 karakter.', 'warning');
+                        return;
+                    }
+                    try {
+                        await secureAdminRequest('admin_change_password', { currentPassword, newPassword: np });
+                        showToast('Kata sandi Admin berhasil diganti. Sesi perangkat lain sudah dikeluarkan.', 'success');
+                    } catch (error) {
+                        showToast(error.message || 'Kata sandi gagal diganti.', 'error');
+                        return;
+                    }
                 }
                 if (dn) ownerAccount.displayName = dn;
                 ownerAccount.username = 'ptrtgtrp';
@@ -3692,6 +3713,8 @@
 
                 const npInput = byId('settingNewPassword');
                 if (npInput) npInput.value = '';
+                const currentPasswordInput = byId('settingCurrentPassword');
+                if (currentPasswordInput) currentPasswordInput.value = '';
 
                 renderOwnerControls();
                 refreshOwnerContactUI();
