@@ -72,3 +72,52 @@ This contract is a design and implementation boundary for the isolated 2.0 envir
 ## Status
 
 Contract drafted only. Routes, authentication, gateway, Apps Script development deployment, and spreadsheet adapter have not been implemented or deployed.
+
+
+## Additional 2.0 feature routes (planned)
+
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| GET | /account/profile | Authenticated | Read private member profile |
+| PATCH | /account/profile | Authenticated | Update pen name, bio, avatar metadata, and privacy |
+| GET | /authors/{authorId} | Public | Read explicitly public author profile |
+| POST | /authors/{authorId}/follow | Authenticated | Follow author |
+| DELETE | /authors/{authorId}/follow | Authenticated | Unfollow author |
+| GET | /account/following | Authenticated | List followed authors |
+| GET | /account/notifications | Authenticated | Paginated private notification inbox |
+| POST | /account/notifications/{notificationId}/read | Recipient only | Mark one notification read |
+| POST | /account/notifications/read-all | Authenticated | Mark all own notifications read |
+| DELETE | /account/comments/{commentId} | Comment owner | Delete own comment or reply |
+| POST | /comments/{commentId}/replies | Authenticated | Reply to visible comment |
+| POST | /comments/{commentId}/reports | Authenticated | Report a comment with reason |
+| GET | /admin/reports | Owner only | Review abuse reports |
+| POST | /admin/reports/{reportId}/decision | Owner only | Hide, restore, dismiss, or delete target |
+| GET | /account/library | Authenticated | Favorites, collections, history, bookmarks |
+| PUT | /account/library/favorites/{workId} | Authenticated | Add/remove favorite |
+| PUT | /account/library/bookmarks/{workId} | Authenticated | Save reading position/bookmark |
+| GET | /discovery/search | Public | Indexed public work search with filters and pagination |
+| GET | /editorial/mood-of-day | Public | Current approved daily editorial card |
+| GET | /editorial/mood-archive | Public | Approved historical daily cards |
+| GET | /admin/editorial/mood | Owner only | Manage Mood of the Day |
+| PUT | /account/preferences | Authenticated | Save atmosphere, reader, and audio preferences |
+| GET | /admin/cms | Owner only | Read editable homepage content |
+| PUT | /admin/cms | Owner only | Save a draft CMS revision |
+| POST | /admin/cms/publish | Owner only | Publish an approved CMS revision |
+| GET | /admin/overview | Owner only | Aggregated operational dashboard |
+| GET | /admin/audit-log | Owner only | Paginated audit events |
+| GET | /admin/backup-status | Owner only | Read verified backup history |
+
+## Audio licensing and delivery
+- Audio presets must include source type, source reference, license status, attribution, allowed territories, and expiration/review date.
+- Never expose private storage keys or third-party secrets to the browser.
+- Browser-generated original ambience may run locally without a media URL.
+- Copyrighted commercial tracks require a valid license/authorization and a permitted streaming/delivery method before publication.
+- Audio playback must be initiated by a user gesture and must provide pause/stop and volume controls.
+
+## Owner portal and CMS rules
+- The Owner portal must not be protected only by hiding a route or button in the frontend.
+- Every administrative endpoint independently verifies the authenticated Owner role.
+- CMS changes are versioned drafts; publish is a separate audited action with rollback support.
+- Reports and moderation decisions include reason, actor, timestamp, and immutable audit metadata.
+- Dashboard counts are derived server-side; never trust client-side totals.
+
