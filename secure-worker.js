@@ -195,10 +195,12 @@ export default {
 
     try {
       if (request.method === "GET" && action === "health") {
-        // Tes query sungguhan ke D1; jangan hanya mengandalkan keberadaan binding.
-        await env.DB.prepare("SELECT 1 AS connected").first();
-        await env.DB.prepare("SELECT id FROM app_state LIMIT 1").all();
-        return json({ ok: true, service: "RuangTeduh API", database: "connected", checked: true }, 200, origin);
+        // Pastikan semua tabel yang dipakai aplikasi benar-benar tersedia.
+        const requiredTables = ["users", "sessions", "posts", "comments", "favorites", "reports", "app_state", "auth_rate_limits"];
+        for (const table of requiredTables) {
+          await env.DB.prepare("SELECT 1 FROM " + table + " LIMIT 1").first();
+        }
+        return json({ ok: true, service: "RuangTeduh API", database: "connected", checked: true, tables: requiredTables }, 200, origin);
       }
 
       if (request.method === "GET" && action === "admin_status") {
