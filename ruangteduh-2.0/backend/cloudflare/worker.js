@@ -226,12 +226,14 @@ export default {
       const routeActions = {
         "/api/v1/auth/register": "register",
         "/api/v1/auth/login": "login",
-        "/api/v1/auth/logout": "logout"
+        "/api/v1/auth/logout": "logout",
+        "/api/v1/studio/drafts": "save_draft",
+        "/api/v1/studio/drafts/delete": "delete_draft"
       };
       const action = routeActions[incoming.pathname] || "";
       if (!action) return jsonResponse(failure("NOT_FOUND", "Rute API Development tidak ditemukan.", requestId), 404, origin, allowedOrigin);
       if (action === "register") body.verificationOrigin = allowedOrigin;
-      if (action === "logout") body.sessionToken = readSessionCookie(request);
+      if (action === "logout" || action === "save_draft" || action === "delete_draft") body.sessionToken = readSessionCookie(request);
       const payload = await callAppsScriptPost(env.APPS_SCRIPT_DEV_URL, action, body, requestId);
       if (!payload.ok) return authJsonResponse(payload, payload.error.code === "RATE_LIMITED" ? 429 : 400, origin, allowedOrigin);
       const headers = {};
@@ -249,6 +251,11 @@ export default {
     let action = "";
     if (incoming.pathname === "/api/v1/health") {
       action = "health";
+    } else if (incoming.pathname === "/api/v1/studio/drafts") {
+      action = "my_drafts";
+      const token = readSessionCookie(request);
+      if (!token) return authJsonResponse(failure("UNAUTHENTICATED", "Silakan masuk terlebih dahulu.", requestId), 401, origin, allowedOrigin);
+      params.set("sessionToken", token);
     } else if (incoming.pathname === "/api/v1/public/works") {
       action = "public_works";
       for (const key of ["q", "category", "mood", "page", "pageSize"]) {
