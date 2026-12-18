@@ -4215,6 +4215,26 @@
             });
         }
 
+        async function restoreAdminSession() {
+            const token = getAdminSessionToken();
+            if (!token) return;
+            try {
+                const result = await secureAdminRequest('admin_me', {});
+                if (!result.user || result.user.role !== 'admin') {
+                    throw new Error('Sesi Admin tidak valid.');
+                }
+                finishUserSignIn({
+                    id: result.user.id,
+                    displayName: result.user.display_name || result.user.displayName || ownerAccount.displayName,
+                    username: result.user.username || 'ptrtgtrp',
+                    email: result.user.email || ownerAccount.email,
+                    role: 'admin'
+                });
+            } catch (_) {
+                setAdminSessionToken('');
+            }
+        }
+
         /* =========================================================
            12. INISIALISASI SAAT HALAMAN SELESAI DIMUAT
            ========================================================= */
@@ -4241,6 +4261,7 @@
             renderEntries();
             updateAudioStatusLabels();
             renderSongPresets();
+            restoreAdminSession();
         }
 
         window.onload = startApp;
