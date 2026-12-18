@@ -926,7 +926,7 @@
             <!-- Form Masuk Pengguna (Email / Gmail + Izin Akses) -->
             <form id="loginForm" class="space-y-3.5">
                 <button type="button" id="googleLoginBtn"
-                        class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-md transition-colors">
+                        class="hidden w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-md transition-colors">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
                         <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
@@ -974,7 +974,7 @@
             <!-- Form Daftar Akun Pengguna Baru (Email / Gmail + Izin Akses) -->
             <form id="registerForm" class="space-y-3 hidden">
                 <button type="button" id="googleRegisterBtn"
-                        class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-md transition-colors">
+                        class="hidden w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-md transition-colors">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
                         <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
@@ -1026,7 +1026,7 @@
 
                 <div class="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-400/20 text-[11px] text-emerald-200/85 leading-relaxed flex items-start gap-2">
                     <svg class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span id="regSecurityStatus">Kata sandi di-hash menggunakan PBKDF2 di Cloudflare Worker. Data akun disimpan di database D1.</span>
+                    <span id="regSecurityStatus">Kata sandi di-hash menggunakan PBKDF2 di Cloudflare Worker dan disimpan di D1. Alamat email belum diverifikasi melalui kode email.</span>
                 </div>
             </form>
 
