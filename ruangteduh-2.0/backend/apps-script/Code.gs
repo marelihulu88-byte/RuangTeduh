@@ -165,6 +165,9 @@ function doGet(e) {
     if (action === "owner_moderation_queue") {
       return handleOwnerModerationQueue_(params, requestId);
     }
+    if (action === "my_notifications") {
+      return handleMyNotifications_(params, requestId);
+    }
 
     if (action !== "health") {
       return jsonResponse_({
@@ -437,6 +440,7 @@ function doPost(e) {
     if (action === "save_draft") return handleSaveDraft_(body, requestId);
     if (action === "submit_draft") return handleSubmitDraft_(body, requestId);
     if (action === "decide_moderation") return handleOwnerModerationDecision_(body, requestId);
+    if (action === "mark_notification_read") return handleMarkNotificationRead_(body, requestId);
     if (action === "delete_draft") return handleDeleteDraft_(body, requestId);
     return jsonResponse_({
       ok: false,
@@ -768,6 +772,72 @@ function getAuthenticatedUserContext_(token) {
   return null;
 }
 
+
+/** Read notifications belonging only to the authenticated Development account. */
+function handleMyNotifications_(params, requestId) {
+  try {
+    var context = getAuthenticatedUserContext_(params.sessionToken);
+    if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali.", requestId);
+    var sheet = context.spreadsheet.getSheetByName("NOTIFICATIONS");
+    var values = sheet.getDataRange().getValues();
+    var index = headerMap_(values[0].map(String));
+    var items = [];
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      if (String(row[index.user_id] || "") !== context.userId) continue;
+      var payload = {};
+      try { payload = JSON.parse(String(row[index.payload_json] || "{}")); } catch (_) {}
+      var created = row[index.created_at];
+      items.push({
+        id: String(row[index.id] || ""),
+        type: String(row[index.type] || "publication"),
+        title: String(payload.title || "Pembaruan karya"),
+        message: String(payload.message || payload.note || "Ada pembaruan pada karya kamu."),
+        createdAt: created instanceof Date ? created.toISOString() : String(created || ""),
+        readAt: row[index.read_at] ? (row[index.read_at] instanceof Date ? row[index.read_at].toISOString() : String(row[index.read_at])) : null
+      });
+    }
+    items.sort(function(a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+    return jsonResponse_({ ok: true, data: { items: items.slice(0, 60), pagination: { page: 1, pageSize: 60, total: items.length, totalPages: Math.max(1, Math.ceil(items.length / 60)) } }, requestId: requestId });
+  } catch (error) {
+    console.error("Notifications read failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("NOTIFICATIONS_READ_FAILED", "Notifikasi belum dapat dimuat.", requestId);
+  }
+}
+
+/** Mark one notification or all notifications read, scoped to the signed-in account. */
+function handleMarkNotificationRead_(body, requestId) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var context = getAuthenticatedUserContext_(body.sessionToken);
+    if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali.", requestId);
+    var id = String(body.id || "").trim();
+    if (!id || id.length > 128) return authError_("VALIDATION_ERROR", "ID notifikasi tidak valid.", requestId);
+    var sheet = context.spreadsheet.getSheetByName("NOTIFICATIONS");
+    var values = sheet.getDataRange().getValues();
+    var index = headerMap_(values[0].map(String));
+    var now = new Date();
+    var updated = 0;
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][index.user_id] || "") !== context.userId) continue;
+      if (id !== "*" && String(values[i][index.id] || "") !== id) continue;
+      if (!values[i][index.read_at]) {
+        sheet.getRange(i + 1, index.read_at + 1).setValue(now);
+        updated++;
+      }
+      if (id !== "*") break;
+    }
+    if (id !== "*" && updated === 0) return authError_("NOT_FOUND", "Notifikasi tidak ditemukan atau sudah dibaca.", requestId);
+    return jsonResponse_({ ok: true, data: { readAt: now.toISOString(), updated: updated }, requestId: requestId });
+  } catch (error) {
+    console.error("Notification read update failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("NOTIFICATION_UPDATE_FAILED", "Status notifikasi belum dapat diperbarui.", requestId);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function handleMyDrafts_(params, requestId) {
   try {
     var context = getAuthenticatedUserContext_(params.sessionToken);
@@ -897,6 +967,7 @@ function handleSubmitDraft_(body, requestId) {
       sheet.getRange(i + 1, index.updated_at + 1).setValue(now);
       var moderation = context.spreadsheet.getSheetByName("POST_MODERATION");
       moderation.appendRow([Utilities.getUuid(), id, "", "system", "submitted", "", now]);
+      context.spreadsheet.getSheetByName("NOTIFICATIONS").appendRow([Utilities.getUuid(), context.userId, "publication", JSON.stringify({ title: "Karya masuk antrean tinjauan", message: "“" + title + "” berhasil dikirim dan sedang menunggu pemeriksaan Owner.", postId: id }), "", now]);
       return jsonResponse_({ ok: true, data: { id: id, status: "pending_review", submittedAt: now.toISOString() }, requestId: requestId });
     }
     return authError_("NOT_FOUND", "Draf tidak ditemukan.", requestId);
