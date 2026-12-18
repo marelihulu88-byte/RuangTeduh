@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
-import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft } from "./lib/api/services";
+import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft } from "./lib/api/services";
 import type { AuthorProfile, Work, WorkRevision } from "./data/types";
 import { paginateContent } from "./lib/reader/pagination";
 import type { DevelopmentAccount } from "./data/mockAuth";
@@ -599,7 +599,7 @@ export default function App() {
     setProfileOpen(false);
   };
 
-  const submitCurrentWork = () => {
+  const submitCurrentWork = async () => {
     if (!account) {
       setAuthOpen(true);
       setAuthMode("register");
@@ -610,23 +610,23 @@ export default function App() {
       setSaveMessage("Isi judul minimal 3 karakter dan tulisan minimal 30 karakter.");
       return;
     }
-    const now = new Date().toISOString();
-    const submission: LocalSubmission = {
-      id: `submission-${Date.now()}`,
-      title: title.trim(),
-      category,
-      mood,
-      content: body.trim(),
-      updatedAt: now,
-      authorId: account.id,
-      authorPenName: account.penName,
-      status: "pending",
-      reviewNote: "",
-      submittedAt: now,
-    };
-    setSubmissions((current) => [submission, ...current]);
-    pushNotification("publication", "Karya masuk antrean tinjauan", `“${submission.title}” menunggu pemeriksaan sebelum dapat diterbitkan.`);
-    setSaveMessage("Karya dikirim ke antrean moderasi Development.");
+    try {
+      setSaveMessage("Menyimpan dan mengajukan tulisan ke moderasi Development…");
+      const saved = await saveMyDraft({
+        ...(activeDraftId ? { id: activeDraftId } : {}),
+        title: title.trim(),
+        category,
+        mood,
+        content: body.trim(),
+      });
+      const submitted = await submitMyDraft(saved.draft.id);
+      setActiveDraftId(null);
+      setDrafts((current) => current.filter((draft) => draft.id !== saved.draft.id));
+      setSaveMessage("Tulisan berhasil diajukan dan tersimpan di antrean pemeriksaan Admin.");
+      pushNotification("publication", "Tulisan masuk antrean pemeriksaan", `“${title.trim()}” menunggu pemeriksaan Admin.`);
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : "Tulisan belum berhasil diajukan. Coba lagi.");
+    }
   };
 
   const decideSubmission = (id: string, decision: "approved" | "changes_requested") => {
