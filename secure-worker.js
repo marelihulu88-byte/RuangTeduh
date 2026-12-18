@@ -122,6 +122,23 @@ async function createSession(DB, userId) {
 }
 
  
+async function authRateLimit(DB, request, action, identity) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const bucket = await sha256(action + "|" + ip + "|" + String(identity || "").toLowerCase());
+  await DB.prepare(`
+    INSERT INTO auth_rate_limits (bucket, attempts, window_started_at)
+    VALUES (?, 1, unixepoch())
+    ON CONFLICT(bucket) DO UPDATE SET
+      attempts = CASE WHEN window_started_at <= unixepoch() - 900 THEN 1 ELSE attempts + 1 END,
+      window_started_at = CASE WHEN window_started_at <= unixepoch() - 900 THEN unixepoch() ELSE window_started_at END
+  `).bind(bucket).run();
+  const row = await DB.prepare("SELECT attempts FROM auth_rate_limits WHERE bucket = ?").bind(bucket).first();
+  return { blocked: Number(row && row.attempts || 0) > 10, bucket };
+}
+async function clearAuthRateLimit(DB, bucket) {
+  await DB.prepare("DELETE FROM auth_rate_limits WHERE bucket = ?").bind(bucket).run();
+}
+
 function cleanText(value, max = 5000) {
   return String(value == null ? "" : value).trim().slice(0, max);
 }
@@ -215,8 +232,11 @@ export default {
         if (postAction === "user_login") {
           const email = cleanText(payload.email, 180).toLowerCase();
           const password = String(payload.password || "");
+          const rate = await authRateLimit(env.DB, request, "user_login", email);
+          if (rate.blocked) return json({ ok: false, error: "Terlalu banyak percobaan. Coba lagi sekitar 15 menit." }, 429, origin);
           const user = await env.DB.prepare("SELECT id, username, email, password_hash, display_name, role FROM users WHERE lower(email) = ? AND role = 'user' LIMIT 1").bind(email).first();
           if (!user || !(await verifyPassword(password, user.password_hash))) return json({ ok: false, error: "Email atau kata sandi salah." }, 401, origin);
+          await clearAuthRateLimit(env.DB, rate.bucket);
           const session = await createSession(env.DB, user.id);
           return new Response(JSON.stringify({ ok: true, token: session.token, user: { id: user.id, username: user.username, email: user.email, displayName: user.display_name, role: "user" } }), {
             status: 200, headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders(origin), "Set-Cookie": "rt_user_session=" + encodeURIComponent(session.token) + "; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=" + session.maxAge }
@@ -237,6 +257,8 @@ export default {
         }
 
         if (postAction === "admin_setup") {
+          const rate = await authRateLimit(env.DB, request, "admin_setup", ADMIN_USERNAME);
+          if (rate.blocked) return json({ ok: false, error: "Terlalu banyak percobaan setup. Coba lagi sekitar 15 menit." }, 429, origin);
           if (!env.ADMIN_SETUP_KEY) return json({ ok: false, error: "ADMIN_SETUP_KEY belum dipasang di Cloudflare" }, 503, origin);
           const existing = await getAdmin(env.DB);
           if (existing) return json({ ok: false, error: "Admin sudah dibuat. Gunakan login." }, 409, origin);
@@ -248,6 +270,7 @@ export default {
           await env.DB.prepare(
             "INSERT INTO users (id, username, email, password_hash, display_name, role, created_at) VALUES (?, ?, ?, ?, ?, 'admin', CURRENT_TIMESTAMP)"
           ).bind(id, ADMIN_USERNAME, "admin@ruangteduh.id", hash, "Penjaga Payung").run();
+          await clearAuthRateLimit(env.DB, rate.bucket);
           const session = await createSession(env.DB, id);
           return new Response(JSON.stringify({ ok: true, token: session.token, user: { id, username: ADMIN_USERNAME, displayName: "Penjaga Payung", role: "admin" } }), {
             status: 200,
@@ -258,10 +281,13 @@ export default {
         if (postAction === "admin_login") {
           const username = String(payload.username || "").trim().toLowerCase();
           const password = String(payload.password || "");
+          const rate = await authRateLimit(env.DB, request, "admin_login", username || ADMIN_USERNAME);
+          if (rate.blocked) return json({ ok: false, error: "Terlalu banyak percobaan login. Coba lagi sekitar 15 menit." }, 429, origin);
           const admin = await getAdmin(env.DB);
           if (!admin || username !== ADMIN_USERNAME || !(await verifyPassword(password, admin.password_hash))) {
             return json({ ok: false, error: "Username atau password salah" }, 401, origin);
           }
+          await clearAuthRateLimit(env.DB, rate.bucket);
           const session = await createSession(env.DB, admin.id);
           return new Response(JSON.stringify({ ok: true, token: session.token, user: { id: admin.id, username: admin.username, displayName: admin.display_name, role: "admin" } }), {
             status: 200,
