@@ -2126,6 +2126,22 @@
             showToast('Sinkronisasi massal dinonaktifkan demi keamanan. Data dikirim satu per satu melalui fitur masing-masing.', 'warning');
         }
 
+        async function loadPublicMaintenanceStatus() {
+            try {
+                const response = await fetch(SECURE_AUTH_API + '?action=maintenance_status', { method: 'GET', cache: 'no-store' });
+                if (!response.ok) return;
+                const data = await response.json();
+                if (data && data.ok !== false && data.maintenance) {
+                    maintenanceState.active = !!data.maintenance.active;
+                    maintenanceState.message = data.maintenance.message || maintenanceState.message;
+                    maintenanceState.eta = data.maintenance.eta || '';
+                    applyMaintenanceStateUI();
+                }
+            } catch (_) {
+                // Jika API sementara tidak tersedia, website tetap tampil seperti biasa.
+            }
+        }
+
         async function pullDataFromCloudflare() {
             try {
                 const headers = {};
@@ -3871,18 +3887,24 @@
             on('musicVolumeSlider', 'change', () => persistAudioSettings());
 
             // Kontrol Maintenance Khusus Admin
-            on('toggleMaintenanceBtn', 'click', () => {
+            on('toggleMaintenanceBtn', 'click', async () => {
                 if (!isAdmin()) return;
-                maintenanceState.active = !maintenanceState.active;
-                applyMaintenanceStateUI();
-                sendToCloudflare('update_maintenance', {
-                    active: maintenanceState.active,
-                    message: maintenanceState.message,
-                    eta: maintenanceState.eta
+                const previous = { active: maintenanceState.active, message: maintenanceState.message, eta: maintenanceState.eta };
+                const nextActive = !previous.active;
+                const result = await sendToCloudflare('update_maintenance', {
+                    active: nextActive,
+                    message: previous.message,
+                    eta: previous.eta
                 });
+                if (!result.ok) {
+                    showToast('Gagal menyimpan Maintenance ke database. Coba lagi.', 'error');
+                    return;
+                }
+                maintenanceState.active = nextActive;
+                applyMaintenanceStateUI();
                 showToast(
-                    maintenanceState.active ? 'Mode Maintenance DIAKTIFKAN.' : 'Mode Maintenance DIMATIKAN.',
-                    maintenanceState.active ? 'warning' : 'success'
+                    nextActive ? 'Mode Maintenance DIAKTIFKAN.' : 'Mode Maintenance DIMATIKAN.',
+                    nextActive ? 'warning' : 'success'
                 );
             });
 
@@ -3892,13 +3914,17 @@
                 const eta = String((byId('maintenanceEtaInput') && byId('maintenanceEtaInput').value) || '').trim();
                 if (m) maintenanceState.message = m;
                 maintenanceState.eta = eta;
-                applyMaintenanceStateUI();
-                sendToCloudflare('update_maintenance', {
+                const result = await sendToCloudflare('update_maintenance', {
                     active: maintenanceState.active,
                     message: maintenanceState.message,
                     eta: maintenanceState.eta
                 });
-                showToast('Pesan layar maintenance diperbarui.', 'success');
+                if (!result.ok) {
+                    showToast('Pesan Maintenance gagal disimpan ke database.', 'error');
+                    return;
+                }
+                applyMaintenanceStateUI();
+                showToast('Pesan layar Maintenance berhasil disimpan.', 'success');
             });
 
             // Kontrol Cloudflare Worker & Google Sheets
@@ -4209,6 +4235,7 @@
             bindAllEvents();
             refreshOwnerContactUI();
             applyMaintenanceStateUI();
+            loadPublicMaintenanceStatus();
             updateBackendStatusUI();
             renderOwnerControls();
             renderEntries();
