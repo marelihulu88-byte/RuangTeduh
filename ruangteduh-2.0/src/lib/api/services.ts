@@ -224,3 +224,10 @@ export function deleteMyDraft(id: string): Promise<{ deleted: true; id: string }
     body: JSON.stringify({ id }),
   });
 }
+
+export function submitMyDraft(id: string): Promise<{ id: string; status: "pending_review"; submittedAt: string }> {
+  return apiRequest<{ id: string; status: "pending_review"; submittedAt: string }>("/api/v1/studio/drafts/submit", {
+    method: "POST",
+    body: JSON.stringify({ id }),
+  });
+}
