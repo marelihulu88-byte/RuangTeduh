@@ -162,7 +162,7 @@ export default {
     let target;
     try {
       target = buildAppsScriptUrl(env.APPS_SCRIPT_DEV_URL, action, params);
-      if (target.protocol !== "https:" || !target.hostname.endsWith("google.com")) {
+      if (target.protocol !== "https:" || !target.hostname === "script.google.com") {
         return jsonResponse(failure("INVALID_UPSTREAM_URL", "Alamat Apps Script Development tidak valid.", requestId), 503, origin, allowedOrigin);
       }
     } catch {
