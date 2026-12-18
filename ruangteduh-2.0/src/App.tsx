@@ -54,7 +54,7 @@ function paginateContent(content: string, limit = 1050): string[] {
       pages.push(page);
       page = remaining;
     } else {
-      page = [page, remaining].filter(Boolean).join("\\n\\n");
+      page = [page, remaining].filter(Boolean).join("\n\n");
     }
   }
   if (page) pages.push(page);
@@ -508,7 +508,7 @@ export default function App() {
           <div>
             <p className="eyebrow">RUANG ANGGOTA</p>
             <h2>Horas, {account.penName}.</h2>
-            <p>Email akun: {account.email} · peran: Anggota</p>
+            <p>Peran: Anggota · Profil penulis Development</p>
           </div>
           <span className="profile-initial">{account.penName.slice(0, 1).toUpperCase()}</span>
         </section>
