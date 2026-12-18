@@ -54,16 +54,16 @@ export default function App() {
     if (!title.trim() && !body.trim()) return;
     const timeout = window.setTimeout(() => {
       const now = new Date().toISOString();
+      const id = activeDraftId ?? `draft-${Date.now()}`;
+      const next: LocalDraft = { id, title, category, mood, content: body, updatedAt: now };
       setDrafts((current) => {
-        const id = activeDraftId ?? `draft-${Date.now()}`;
         const existing = current.some((draft) => draft.id === id);
-        const next: LocalDraft = { id, title, category, mood, content: body, updatedAt: now };
         return existing
           ? current.map((draft) => draft.id === id ? next : draft)
           : [next, ...current];
       });
-      if (!activeDraftId) setActiveDraftId(`draft-${Date.now()}`);
-      setSaveMessage("Menyimpan draf…");
+      if (!activeDraftId) setActiveDraftId(id);
+      setSaveMessage("Draf tersimpan di perangkat ini");
     }, 700);
     return () => window.clearTimeout(timeout);
   }, [title, category, mood, body, activeDraftId]);
