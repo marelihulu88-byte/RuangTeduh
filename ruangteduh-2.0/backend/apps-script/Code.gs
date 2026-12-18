@@ -727,7 +727,7 @@ function headerMap_(headers) {
 function hashPassword_(password, salt) {
   // PBKDF2-HMAC-SHA256, one 256-bit output block.
   var key = Utilities.newBlob(String(password)).getBytes();
-  var saltBytes = Utilities.newBlob(String(salt) + "\\x00\\x00\\x00\\x01").getBytes();
+  var saltBytes = Utilities.newBlob(String(salt)).getBytes().concat([0, 0, 0, 1]);
   var u = Utilities.computeHmacSha256Signature(saltBytes, key);
   var result = u.map(function(byte) { return (byte + 256) % 256; });
   for (var i = 1; i < RT2_AUTH.passwordIterations; i++) {
