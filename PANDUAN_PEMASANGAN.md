@@ -106,6 +106,13 @@ Jika belum pernah membuat Admin, hasilnya akan menunjukkan `adminExists: false`.
 
 Pembuatan Admin hanya bisa dilakukan satu kali. Setelah Admin dibuat, gunakan halaman Login Admin biasa. Jangan membagikan kunci setup atau kata sandi kepada siapa pun.
 
+## Setelah Admin berhasil masuk
+
+- Kata sandi Admin dapat diganti dari menu pengaturan Admin. Masukkan kata sandi lama dan kata sandi baru minimal 12 karakter.
+- Setelah kata sandi diganti, sesi Admin di perangkat lain akan dikeluarkan.
+- Tautan audio HTTPS yang dipasang dari menu Admin disimpan ke database dan dapat dimuat kembali.
+- File audio yang dipilih dari komputer hanya berlaku di perangkat/browser tersebut. File itu belum diunggah ke penyimpanan bersama, sehingga pengunjung lain tidak otomatis mendengarnya.
+
 ## Catatan penting tentang fitur akun
 
 - Login dan pendaftaran email + kata sandi sudah disiapkan.
