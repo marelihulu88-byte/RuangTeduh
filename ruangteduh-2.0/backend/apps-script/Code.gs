@@ -162,6 +162,9 @@ function doGet(e) {
     if (action === "my_drafts") {
       return handleMyDrafts_(params, requestId);
     }
+    if (action === "owner_moderation_queue") {
+      return handleOwnerModerationQueue_(params, requestId);
+    }
 
     if (action !== "health") {
       return jsonResponse_({
@@ -433,6 +436,7 @@ function doPost(e) {
     if (action === "logout") return handleLogout_(body, requestId);
     if (action === "save_draft") return handleSaveDraft_(body, requestId);
     if (action === "submit_draft") return handleSubmitDraft_(body, requestId);
+    if (action === "decide_moderation") return handleOwnerModerationDecision_(body, requestId);
     if (action === "delete_draft") return handleDeleteDraft_(body, requestId);
     return jsonResponse_({
       ok: false,
@@ -899,6 +903,101 @@ function handleSubmitDraft_(body, requestId) {
   } catch (error) {
     console.error("Draft submission failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
     return authError_("SUBMISSION_FAILED", "Tulisan belum berhasil diajukan. Coba lagi.", requestId);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+/** Owner-only queue of works awaiting publication review. */
+function handleOwnerModerationQueue_(params, requestId) {
+  try {
+    var context = getAuthenticatedUserContext_(params.sessionToken);
+    if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali.", requestId);
+    if (context.role !== "owner") return authError_("FORBIDDEN", "Hanya Owner yang dapat membuka antrean moderasi.", requestId);
+    var sheet = context.spreadsheet.getSheetByName("POSTS");
+    var values = sheet.getDataRange().getValues();
+    var index = headerMap_(values[0].map(String));
+    var items = [];
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      if (String(row[index.status] || "").toLowerCase() !== "pending_review") continue;
+      items.push({
+        id: String(row[index.id] || ""),
+        title: String(row[index.title] || ""),
+        category: String(row[index.type] || "Cerita"),
+        mood: String(row[index.mood] || ""),
+        content: String(row[index.content] || ""),
+        authorName: String(row[index.author_name] || "Penulis"),
+        submittedAt: row[index.updated_at] instanceof Date ? row[index.updated_at].toISOString() : String(row[index.updated_at] || "")
+      });
+    }
+    items.sort(function(a, b) { return String(a.submittedAt).localeCompare(String(b.submittedAt)); });
+    return jsonResponse_({ ok: true, data: { items: items, total: items.length }, requestId: requestId });
+  } catch (error) {
+    console.error("Owner moderation queue read failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("MODERATION_QUEUE_FAILED", "Antrean moderasi belum dapat dimuat.", requestId);
+  }
+}
+
+/** Owner-only decision; every decision is written to POSTS and POST_MODERATION. */
+function handleOwnerModerationDecision_(body, requestId) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var context = getAuthenticatedUserContext_(body.sessionToken);
+    if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali.", requestId);
+    if (context.role !== "owner") return authError_("FORBIDDEN", "Hanya Owner yang dapat memutuskan moderasi.", requestId);
+    var id = String(body.id || "").trim();
+    var decision = String(body.decision || "").trim().toLowerCase();
+    var note = String(body.note || "").trim();
+    if (!id || id.length > 128 || ["approve", "request_changes", "reject"].indexOf(decision) === -1 || note.length > 1000) {
+      return authError_("VALIDATION_ERROR", "Data keputusan moderasi tidak valid.", requestId);
+    }
+    var posts = context.spreadsheet.getSheetByName("POSTS");
+    var values = posts.getDataRange().getValues();
+    var index = headerMap_(values[0].map(String));
+    var rowNumber = -1;
+    var authorId = "";
+    var title = "";
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][index.id] || "") !== id) continue;
+      if (String(values[i][index.status] || "").toLowerCase() !== "pending_review") {
+        return authError_("ALREADY_REVIEWED", "Karya ini sudah diproses atau tidak lagi menunggu tinjauan.", requestId);
+      }
+      rowNumber = i + 1;
+      authorId = String(values[i][index.user_id] || "");
+      title = String(values[i][index.title] || "");
+      break;
+    }
+    if (rowNumber < 0) return authError_("NOT_FOUND", "Karya tidak ditemukan dalam antrean.", requestId);
+
+    var now = new Date();
+    var nextStatus = decision === "approve" ? "published" : (decision === "request_changes" ? "revision_requested" : "rejected");
+    var nextVisibility = decision === "approve" ? "public" : "private";
+    posts.getRange(rowNumber, index.status + 1).setValue(nextStatus);
+    posts.getRange(rowNumber, index.visibility + 1).setValue(nextVisibility);
+    posts.getRange(rowNumber, index.updated_at + 1).setValue(now);
+
+    context.spreadsheet.getSheetByName("POST_MODERATION").appendRow([
+      Utilities.getUuid(), id, "", context.userId, decision, note, now
+    ]);
+    context.spreadsheet.getSheetByName("AUDIT_LOGS").appendRow([
+      Utilities.getUuid(), context.userId, "post_moderation_" + decision, "post", id,
+      JSON.stringify({ title: title, status: nextStatus }), now
+    ]);
+    if (authorId) {
+      var message = decision === "approve" ? "Karyamu telah disetujui dan diterbitkan." :
+        (decision === "request_changes" ? "Karyamu memerlukan revisi sebelum dapat diterbitkan." : "Karyamu belum dapat diterbitkan.");
+      context.spreadsheet.getSheetByName("NOTIFICATIONS").appendRow([
+        Utilities.getUuid(), authorId, decision === "approve" ? "publication_approved" : "publication_update",
+        JSON.stringify({ postId: id, title: title, message: message, note: note }), "", now
+      ]);
+    }
+    return jsonResponse_({ ok: true, data: { id: id, decision: decision, status: nextStatus, visibility: nextVisibility, decidedAt: now.toISOString() }, requestId: requestId });
+  } catch (error) {
+    console.error("Owner moderation decision failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("MODERATION_DECISION_FAILED", "Keputusan moderasi belum berhasil disimpan.", requestId);
   } finally {
     lock.releaseLock();
   }
