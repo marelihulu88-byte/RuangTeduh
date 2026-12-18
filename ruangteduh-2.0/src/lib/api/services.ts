@@ -1,5 +1,5 @@
 import { apiRequest } from "./client";
-import type { Pagination, PublicWorkSummary } from "./contracts";
+import type { Pagination, PublicWorkDetail, PublicWorkSummary } from "./contracts";
 
 export interface SearchWorksResult {
   items: PublicWorkSummary[];
@@ -171,4 +171,29 @@ export function publishAdminCms(revisionId: string): Promise<{ status: "publishe
 
 export function saveMoodOfDay(input: { date: string; quote: string; reflection: string; recommendedWorkId: string }): Promise<{ status: "draft" | "published"; revisionId: string }> {
   return apiRequest<{ status: "draft" | "published"; revisionId: string }>("/api/v1/admin/editorial/mood", { method: "PUT", body: JSON.stringify(input) });
+}
+
+
+/** Read-only public catalogue; server must return published public works only. */
+export function getPublicWorks(filters: {
+  q?: string;
+  category?: string;
+  mood?: string;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<SearchWorksResult> {
+  const query = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  });
+  const suffix = query.toString();
+  return apiRequest<SearchWorksResult>(`/api/v1/public/works${suffix ? `?${suffix}` : ""}`);
+}
+
+/** Read one public work and its chapters; private and pending works must return NOT_FOUND. */
+export function getPublicWork(workId: string): Promise<PublicWorkDetail> {
+  if (!workId.trim() || workId.length > 128) {
+    throw new Error("ID karya tidak valid.");
+  }
+  return apiRequest<PublicWorkDetail>(`/api/v1/public/works/${encodeURIComponent(workId)}`);
 }
