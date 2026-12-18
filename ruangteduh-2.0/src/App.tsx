@@ -269,6 +269,35 @@ export default function App() {
     return () => { active = false; };
   }, [account?.id]);
 
+  // Save writer drafts to the authenticated Development account, not browser storage.
+  useEffect(() => {
+    if (!account || (!title.trim() && !body.trim())) return;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setSaveMessage("Menyimpan draf ke Spreadsheet Development…");
+      try {
+        const result = await saveMyDraft({
+          ...(activeDraftId ? { id: activeDraftId } : {}),
+          title: title.trim(),
+          category,
+          mood,
+          content: body,
+        });
+        if (!active) return;
+        const saved = result.draft;
+        setActiveDraftId(saved.id);
+        setDrafts((current) => [saved, ...current.filter((draft) => draft.id !== saved.id)]);
+        setSaveMessage("Draf berhasil disimpan ke Spreadsheet Development");
+      } catch (error) {
+        if (active) setSaveMessage(error instanceof Error ? error.message : "Draf belum berhasil disimpan. Coba lagi.");
+      }
+    }, 900);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [account?.id, activeDraftId, title, category, mood, body]);
+
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     try { window.localStorage.setItem(SUBMISSION_KEY, JSON.stringify(submissions)); } catch { /* local preview only */ }
@@ -1041,7 +1070,7 @@ export default function App() {
             </div>
           </div>
         </div>
-        <p className="studio-disclaimer">Draf akun tersimpan di Spreadsheet Development dan dapat dibuka kembali setelah login. Pengiriman untuk moderasi akan diaktifkan pada tahap berikutnya.</p>
+        <p className="studio-disclaimer">Draf akun disimpan otomatis ke Spreadsheet Development setelah kamu berhenti mengetik sejenak. Kamu dapat membukanya kembali setelah login. Pengiriman untuk moderasi akan diaktifkan pada tahap berikutnya.</p>
       </section>
 
       <section className="moderation-section" aria-labelledby="moderation-title">
