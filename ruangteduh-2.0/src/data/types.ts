@@ -31,11 +31,18 @@ export interface Work {
   updatedAt: string;
 }
 
+export interface WorkChapter {
+  id: string;
+  title: string;
+  content: string;
+}
+
 export interface WorkRevision {
   id: string;
   workId: string;
   revisionNumber: number;
   content: string;
+  chapters?: WorkChapter[];
   reviewStatus: "pending" | "approved" | "changes_requested";
   createdAt: string;
 }
