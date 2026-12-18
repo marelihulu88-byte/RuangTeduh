@@ -3,7 +3,7 @@ export interface DevelopmentAccount {
   email: string;
   penName: string;
   bio: string;
-  role: "member";
+  role: "member" | "owner";
 }
 
 type AccountRecord = DevelopmentAccount & { password: string };
