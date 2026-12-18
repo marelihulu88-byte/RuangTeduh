@@ -134,3 +134,78 @@ function assertExactHeaders_(sheet, expected) {
   const matches = expected.every(function (header, index) { return String(actual[index]) === header; });
   if (!matches) throw new Error("Header tab " + sheet.getName() + " tidak cocok. Tab tidak diubah; periksa header secara manual.");
 }
+
+/**
+ * Development-only health endpoint.
+ * GET ?action=health
+ * Read-only: validates the isolated Development spreadsheet and schema.
+ * This endpoint is not deployed by this commit.
+ */
+function doGet(e) {
+  const requestId = Utilities.getUuid();
+  try {
+    const params = (e && e.parameter) ? e.parameter : {};
+    const action = String(params.action || "health").trim().toLowerCase();
+    if (action !== "health") {
+      return jsonResponse_({
+        ok: false,
+        error: { code: "NOT_FOUND", message: "Rute Development tidak ditemukan." },
+        requestId: requestId,
+      });
+    }
+
+    const status = getDevelopmentDatabaseStatus();
+    return jsonResponse_({
+      ok: status.ok,
+      data: {
+        service: "RuangTeduh 2.0 Development API",
+        environment: status.environment,
+        schemaVersion: RT2_BOOTSTRAP.schemaVersion,
+        database: {
+          connected: true,
+          name: status.spreadsheetName,
+          expectedTabs: status.expectedTabs,
+          existingTabs: status.existingTabs,
+          schemaValid: status.ok,
+          invalidTabs: status.invalidTabs,
+        },
+        checkedAt: new Date().toISOString(),
+      },
+      requestId: requestId,
+    });
+  } catch (error) {
+    console.error("Development health check failed", {
+      requestId: requestId,
+      message: String(error && error.message ? error.message : error),
+    });
+    return jsonResponse_({
+      ok: false,
+      error: {
+        code: "HEALTH_CHECK_FAILED",
+        message: "Pemeriksaan layanan Development gagal. Periksa konfigurasi proyek.",
+      },
+      requestId: requestId,
+    });
+  }
+}
+
+/** JSON response helper for Apps Script ContentService. */
+function jsonResponse_(payload) {
+  return ContentService
+    .createTextOutput(JSON.stringify(payload))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Run from the editor to inspect the health payload without deploying a web app. */
+function tampilkanStatusDatabaseDevelopment() {
+  const status = getDevelopmentDatabaseStatus();
+  Logger.log(JSON.stringify({
+    ok: status.ok,
+    environment: status.environment,
+    spreadsheetName: status.spreadsheetName,
+    expectedTabs: status.expectedTabs,
+    existingTabs: status.existingTabs,
+    invalidTabs: status.invalidTabs,
+    tabs: status.tabs,
+  }, null, 2));
+}
