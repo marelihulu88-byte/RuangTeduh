@@ -18,7 +18,7 @@ const configuredBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "").trim();
 const configuredEnvironment = (import.meta.env.VITE_APP_ENV ?? "development").trim().toLowerCase();
 
 export function isDevelopmentApiConfigured(): boolean {
-  return Boolean(configuredBaseUrl) && (configuredEnvironment === "development" || configuredEnvironment === "staging");
+  return Boolean(configuredBaseUrl) || configuredEnvironment === "development";
 }
 
 function resolveApiUrl(path: string): URL {
@@ -28,7 +28,9 @@ function resolveApiUrl(path: string): URL {
   if (!isDevelopmentApiConfigured()) {
     throw new ApiClientError("API Development belum dikonfigurasi.", "API_NOT_CONFIGURED");
   }
-  const base = new URL(configuredBaseUrl);
+  const baseUrl = configuredBaseUrl || (configuredEnvironment === "development" ? window.location.origin : "");
+  if (!baseUrl) throw new ApiClientError("API Development belum dikonfigurasi.", "API_NOT_CONFIGURED");
+  const base = new URL(baseUrl);
   if (base.protocol !== "https:" && !(configuredEnvironment === "development" && ["localhost", "127.0.0.1"].includes(base.hostname))) {
     throw new ApiClientError("API harus menggunakan HTTPS di luar localhost Development.", "INSECURE_API_ORIGIN");
   }
