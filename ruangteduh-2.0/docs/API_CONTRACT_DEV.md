@@ -69,6 +69,15 @@ This contract is a design and implementation boundary for the isolated 2.0 envir
 - Keep development and staging spreadsheet IDs and Apps Script deployments separate from production.
 - Do not assume Sheets offers database transactions or unique constraints; enforce them in the service layer and verify after writes.
 
+## Development gateway mapping
+
+The browser-facing contract uses REST-style paths. The Apps Script Development Web App currently exposes query actions:
+- `GET ?action=public_works` maps to `GET /api/v1/public/works`; forward `q`, `category`, `mood`, `page`, and `pageSize` as query parameters.
+- `GET ?action=public_work&id={workId}` maps to `GET /api/v1/public/works/{workId}`; the gateway must safely encode the ID and forward it as `id`.
+- `GET ?action=health` maps to `GET /api/v1/health`.
+
+These mappings are a gateway implementation requirement, not an assertion that the gateway already exists. Do not put the Apps Script deployment URL or any secret in browser source. The Apps Script endpoint is currently read-only for these routes.
+
 ## Status
 
 - Implemented in the isolated Apps Script Development source: `GET ?action=health` (read-only). It validates the Development spreadsheet name and all 28 schema headers, and returns a safe JSON envelope with a request ID.
