@@ -933,12 +933,12 @@
                         <path fill="#FBBC05" d="M5.27 14.29A7.12 7.12 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.92.46 3.74 1.29 5.38l3.98-3.09z"/>
                         <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
                     </svg>
-                    <span>Masuk dengan Google (Gmail)</span>
+                    <span>Login Google (segera tersedia)</span>
                 </button>
 
                 <div class="flex items-center gap-2.5 text-[11px] text-slate-400">
                     <span class="flex-1 h-px bg-slate-500/20"></span>
-                    <span>atau email &amp; kode izin</span>
+                    <span>masuk menggunakan email dan kata sandi</span>
                     <span class="flex-1 h-px bg-slate-500/20"></span>
                 </div>
 
@@ -961,13 +961,13 @@
 
                 <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-night-950/60 border border-lamp-400/20 text-[11px] text-slate-300 leading-relaxed cursor-pointer">
                     <input id="loginConsentCheck" type="checkbox" class="mt-0.5 rounded border-slate-500 bg-night-950 text-lamp-400 focus:ring-lamp-400 shrink-0">
-                    <span>Saya memberikan <strong>izin akses email / Gmail</strong> (alamat email &amp; nama profil dasar) untuk verifikasi masuk dan penyimpanan data aman di Cloudflare &amp; Spreadsheet.</span>
+                    <span>Saya menyetujui penggunaan alamat email dan nama akun untuk membuat serta mengelola akun RuangTeduh. Data akun disimpan di database Cloudflare.</span>
                 </label>
 
                 <p id="loginErrorMsg" class="hidden text-xs text-rosepetal-300 bg-rosepetal-600/20 border border-rosepetal-400/30 rounded-xl px-3.5 py-2"></p>
 
                 <button type="submit" class="w-full btn-lamp py-3 rounded-xl font-semibold text-sm">
-                    Verifikasi Izin Email &amp; Masuk
+                    Masuk ke RuangTeduh
                 </button>
             </form>
 
@@ -981,7 +981,7 @@
                         <path fill="#FBBC05" d="M5.27 14.29A7.12 7.12 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.62H1.29A11.99 11.99 0 0 0 0 12c0 1.92.46 3.74 1.29 5.38l3.98-3.09z"/>
                         <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
                     </svg>
-                    <span>Daftar Cepat dengan Google (Gmail)</span>
+                    <span>Daftar Google (segera tersedia)</span>
                 </button>
 
                 <div class="flex items-center gap-2.5 text-[11px] text-slate-400">
@@ -1003,30 +1003,30 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                         <label for="regPassword" class="block text-xs font-medium text-slate-300 mb-1">Kata Sandi</label>
-                        <input id="regPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Min. 6 karakter"
+                        <input id="regPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Min. 8 karakter"
                                class="w-full px-3.5 py-2 rounded-xl bg-night-950/80 border border-slate-500/25 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
                     </div>
                     <div>
                         <label for="regConfirmPassword" class="block text-xs font-medium text-slate-300 mb-1">Konfirmasi</label>
-                        <input id="regConfirmPassword" type="password" required minlength="6" placeholder="Ulangi sandi"
+                        <input id="regConfirmPassword" type="password" required minlength="8" placeholder="Ulangi sandi"
                                class="w-full px-3.5 py-2 rounded-xl bg-night-950/80 border border-slate-500/25 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
                     </div>
                 </div>
 
                 <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-night-950/60 border border-lamp-400/20 text-[11px] text-slate-300 leading-relaxed cursor-pointer">
                     <input id="regConsentCheck" type="checkbox" class="mt-0.5 rounded border-slate-500 bg-night-950 text-lamp-400 focus:ring-lamp-400 shrink-0">
-                    <span>Saya memberikan <strong>izin akses email / Gmail</strong> untuk mengirim kode verifikasi kepemilikan akun &amp; menyimpan data terenkripsi ke Cloudflare dan Spreadsheet.</span>
+                    <span>Saya menyetujui penggunaan alamat email dan nama akun untuk membuat serta mengelola akun RuangTeduh. Kata sandi diproses dan di-hash di server.</span>
                 </label>
 
                 <p id="regErrorMsg" class="hidden text-xs text-rosepetal-300 bg-rosepetal-600/20 border border-rosepetal-400/30 rounded-xl px-3.5 py-2"></p>
 
                 <button type="submit" id="regSubmitBtn" class="w-full btn-lamp py-2.5 rounded-xl font-semibold text-sm">
-                    Kirim Kode Izin ke Email &amp; Daftar
+                    Buat Akun RuangTeduh
                 </button>
 
                 <div class="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-400/20 text-[11px] text-emerald-200/85 leading-relaxed flex items-start gap-2">
                     <svg class="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    <span id="regSecurityStatus">Kata sandi dienkripsi dengan SHA-256 sebelum dikirim ke <strong>Cloudflare Worker &amp; Google Spreadsheet</strong>.</span>
+                    <span id="regSecurityStatus">Kata sandi di-hash menggunakan PBKDF2 di Cloudflare Worker. Data akun disimpan di database D1.</span>
                 </div>
             </form>
 
@@ -1278,8 +1278,8 @@
             <!-- TAB 4: INTEGRASI CLOUDFLARE WORKER & GOOGLE SPREADSHEET -->
             <div id="adminPane-backend" class="admin-pane hidden space-y-4">
                 <div class="p-4 rounded-2xl bg-sky-950/35 border border-sky-400/25 text-xs text-sky-100/90 leading-relaxed">
-                    <p class="font-medium text-sky-200 mb-1">Arsitektur Aman: Cloudflare Worker + Google Spreadsheet + Gmail OAuth</p>
-                    <p>Seluruh data (<strong>Pengguna &amp; Izin Gmail, Tulisan Curhat/Puisi/Novel, Pengaduan, Pengaturan, serta Log Verifikasi Email</strong>) dikirim ke <strong>Cloudflare Worker</strong> lalu disimpan aman ke <strong>Google Spreadsheet</strong>. Kunci rahasia (<code>SHARED_SECRET</code>) disimpan di <em>Cloudflare Secrets</em>, bukan di HTML ini.</p>
+                    <p class="font-medium text-sky-200 mb-1">Arsitektur: Cloudflare Worker + Database D1</p>
+                    <p>Data akun, tulisan, pengaduan, dan pengaturan disimpan melalui <strong>Cloudflare Worker</strong> ke <strong>Cloudflare D1</strong>. Kata sandi di-hash di server dan sesi login disimpan sebagai token hash di database.</p>
                 </div>
 
                 <div class="grid grid-cols-1 gap-3">
