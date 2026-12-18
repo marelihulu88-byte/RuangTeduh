@@ -139,36 +139,36 @@ export function saveAccountPreferences(input: { atmosphere: string; audioMode: s
 }
 
 export function getMoodOfDay(): Promise<{ date: string; quote: string; reflection: string; recommendedWork: PublicWorkSummary | null }> {
-  return apiRequest("/api/v1/editorial/mood-of-day");
+  return apiRequest<{ date: string; quote: string; reflection: string; recommendedWork: PublicWorkSummary | null }>("/api/v1/editorial/mood-of-day");
 }
 
 export function getMoodArchive(page = 1): Promise<{ items: Array<{ date: string; quote: string; reflection: string }>; pagination: Pagination }> {
-  return apiRequest("/api/v1/editorial/mood-archive?page=" + encodeURIComponent(String(page)));
+  return apiRequest<{ items: Array<{ date: string; quote: string; reflection: string }>; pagination: Pagination }>("/api/v1/editorial/mood-archive?page=" + encodeURIComponent(String(page)));
 }
 
 export function getAdminReports(): Promise<{ items: Array<{ id: string; targetType: string; targetId: string; reason: string; status: string; createdAt: string }> }> {
-  return apiRequest("/api/v1/admin/reports");
+  return apiRequest<{ items: Array<{ id: string; targetType: string; targetId: string; reason: string; status: string; createdAt: string }> }>("/api/v1/admin/reports");
 }
 
 export function decideReport(reportId: string, decision: "hide" | "restore" | "dismiss" | "delete", note: string): Promise<{ status: string }> {
-  return apiRequest(`/api/v1/admin/reports/${encodeURIComponent(reportId)}/decision`, {
+  return apiRequest<{ status: string }>(`/api/v1/admin/reports/${encodeURIComponent(reportId)}/decision`, {
     method: "POST",
     body: JSON.stringify({ decision, note }),
   });
 }
 
 export function getAdminCms(): Promise<{ revisionId: string; status: "draft" | "published"; content: Record<string, unknown> }> {
-  return apiRequest("/api/v1/admin/cms");
+  return apiRequest<{ revisionId: string; status: "draft" | "published"; content: Record<string, unknown> }>("/api/v1/admin/cms");
 }
 
 export function saveAdminCmsDraft(content: Record<string, unknown>): Promise<{ revisionId: string; status: "draft" }> {
-  return apiRequest("/api/v1/admin/cms", { method: "PUT", body: JSON.stringify({ content }) });
+  return apiRequest<{ revisionId: string; status: "draft" }>("/api/v1/admin/cms", { method: "PUT", body: JSON.stringify({ content }) });
 }
 
 export function publishAdminCms(revisionId: string): Promise<{ status: "published"; publishedAt: string }> {
-  return apiRequest("/api/v1/admin/cms/publish", { method: "POST", body: JSON.stringify({ revisionId }) });
+  return apiRequest<{ status: "published"; publishedAt: string }>("/api/v1/admin/cms/publish", { method: "POST", body: JSON.stringify({ revisionId }) });
 }
 
 export function saveMoodOfDay(input: { date: string; quote: string; reflection: string; recommendedWorkId: string }): Promise<{ status: "draft" | "published"; revisionId: string }> {
-  return apiRequest("/api/v1/admin/editorial/mood", { method: "PUT", body: JSON.stringify(input) });
+  return apiRequest<{ status: "draft" | "published"; revisionId: string }>("/api/v1/admin/editorial/mood", { method: "PUT", body: JSON.stringify(input) });
 }
