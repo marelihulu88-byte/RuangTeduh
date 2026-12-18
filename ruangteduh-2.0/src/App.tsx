@@ -37,7 +37,7 @@ function readLocalArray<T,>(key: string): T[] {
 }
 
 function paginateContent(content: string, limit = 1050): string[] {
-  const paragraphs = content.split(/\\n\\s*\\n/).map((part) => part.trim()).filter(Boolean);
+  const paragraphs = content.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
   const pages: string[] = [];
   let page = "";
   for (const paragraph of paragraphs.length ? paragraphs : [content]) {
@@ -50,7 +50,7 @@ function paginateContent(content: string, limit = 1050): string[] {
       pages.push(segment);
       remaining = remaining.slice(point).trim();
     }
-    if ((page + "\\n\\n" + remaining).trim().length > limit && page) {
+    if ((page + "\n\n" + remaining).trim().length > limit && page) {
       pages.push(page);
       page = remaining;
     } else {
