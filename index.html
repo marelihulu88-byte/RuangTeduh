@@ -1289,7 +1289,7 @@
                                class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
                     </div>
                     <div>
-                        <label for="googleClientIdInput" class="block text-xs font-medium text-slate-300 mb-1.5">Google OAuth 2.0 Client ID (untuk Login Izin Akses Gmail Langsung)</label>
+                        <label for="googleClientIdInput" class="block text-xs font-medium text-slate-300 mb-1.5">Google OAuth 2.0 Client ID (fitur Google belum aktif)</label>
                         <input id="googleClientIdInput" type="text" placeholder="1234567890-xxxx.apps.googleusercontent.com"
                                class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-slate-500/25 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
                     </div>
@@ -3317,7 +3317,7 @@
                                 '<p class="text-[11px] text-slate-400">' + escapeHtml(u.email) + '</p>' +
                             '</div>' +
                             '<div class="flex items-center gap-1.5">' +
-                                '<span class="px-2 py-0.5 rounded-full text-[10px] border bg-emerald-500/15 text-emerald-200 border-emerald-400/30">' + escapeHtml(u.provider === 'google' ? 'Google OAuth' : 'Email + OTP') + '</span>' +
+                                '<span class="px-2 py-0.5 rounded-full text-[10px] border bg-emerald-500/15 text-emerald-200 border-emerald-400/30">' + escapeHtml(u.provider === 'google' ? 'Google OAuth' : 'Email + Kata Sandi') + '</span>' +
                                 '<span class="px-2 py-0.5 rounded-full text-[10px] border bg-sky-500/15 text-sky-200 border-sky-400/30">' + (u.consent ? 'Izin Aktif' : 'Menunggu') + '</span>' +
                             '</div>' +
                         '</div>';
