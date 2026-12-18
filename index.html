@@ -2096,6 +2096,19 @@
             }
         }
 
+        async function persistAudioSettings() {
+            if (!isAdmin()) return;
+            const result = await sendToCloudflare('update_audio_settings', {
+                mode: audioSettings.mode,
+                presetId: audioSettings.presetId,
+                customUrl: audioSettings.customUrl,
+                customName: audioSettings.customName,
+                mixRain: audioSettings.mixRain,
+                volume: audioSettings.volume
+            });
+            if (!result.ok) showToast('Pengaturan audio belum tersimpan ke database.', 'error');
+        }
+
         async function syncAllDataToCloudflare() {
             const endpoint = String(maintenanceState.cloudflareEndpoint || '').trim();
             if (!endpoint) {
@@ -2146,7 +2159,7 @@
                 updateBackendStatusUI();
                 renderEntries();
                 renderAdminUsersAndComplaints();
-                showToast('Data berhasil dimuat dari Google Spreadsheet.', 'success');
+                showToast('Data berhasil dimuat dari database RuangTeduh.', 'success');
             } catch (err) {
                 showToast('Tidak dapat menghubungi Cloudflare Worker.', 'error');
             }
@@ -3714,6 +3727,7 @@
                     buildPianoSequence();
                     applyMusicVolume();
                 }
+                persistAudioSettings();
                 showToast('Kembali ke melodi bawaan malam.', 'info');
             });
 
@@ -3726,11 +3740,13 @@
                 }
                 const shortName = rawUrl.split('/').pop().split('?')[0] || 'Audio Eksternal HTTPS';
                 applyCustomAudioSource(rawUrl, shortName);
+                persistAudioSettings();
             });
 
             on('mixRainWithCustomAudio', 'change', (e) => {
                 audioSettings.mixRain = Boolean(e.target.checked);
                 syncAudioRainLevel();
+                persistAudioSettings();
             });
 
             on('musicVolumeSlider', 'input', (e) => {
@@ -3739,6 +3755,7 @@
                 const label = byId('musicVolumeValue');
                 if (label) label.textContent = v + '%';
                 applyMusicVolume();
+                persistAudioSettings();
             });
 
             // Kontrol Maintenance Khusus Admin
