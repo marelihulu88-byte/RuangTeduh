@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
-import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft } from "./lib/api/services";
+import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration } from "./lib/api/services";
 import type { AuthorProfile, Work, WorkRevision } from "./data/types";
 import { paginateContent } from "./lib/reader/pagination";
 import type { DevelopmentAccount } from "./data/mockAuth";
@@ -149,6 +149,9 @@ export default function App() {
   const [moodRecommendedWorkId, setMoodRecommendedWorkId] = useState("work-demo-001");
   const [moodArchive, setMoodArchive] = useState<{ date: string; quote: string; reflection: string }[]>(() => readLocalArray(MOOD_ARCHIVE_KEY));
   const [adminMessage, setAdminMessage] = useState("");
+  const [ownerQueue, setOwnerQueue] = useState<Awaited<ReturnType<typeof getOwnerModerationQueue>>["items"]>([]);
+  const [ownerQueueLoading, setOwnerQueueLoading] = useState(false);
+  const [ownerDecisionBusy, setOwnerDecisionBusy] = useState<string | null>(null);
   const [profileMessage, setProfileMessage] = useState("");
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => readLocalArray<string>(FAVORITES_KEY));
   const [readingHistory, setReadingHistory] = useState<ReadingRecord[]>(() => readLocalArray<ReadingRecord>(HISTORY_KEY));
@@ -232,6 +235,20 @@ export default function App() {
     }).catch(() => { /* No active Development session. */ });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!adminPortalOpen || adminTab !== "publication" || account?.role !== "owner") return;
+    let active = true;
+    setOwnerQueueLoading(true);
+    getOwnerModerationQueue().then((result) => {
+      if (active) setOwnerQueue(result.items);
+    }).catch((error) => {
+      if (active) setAdminMessage(error instanceof Error ? error.message : "Antrean karya gagal dimuat.");
+    }).finally(() => {
+      if (active) setOwnerQueueLoading(false);
+    });
+    return () => { active = false; };
+  }, [adminPortalOpen, adminTab, account?.id, account?.role]);
 
   useEffect(() => {
     let active = true;
@@ -626,6 +643,36 @@ export default function App() {
       pushNotification("publication", "Tulisan masuk antrean pemeriksaan", `“${title.trim()}” menunggu pemeriksaan Admin.`);
     } catch (error) {
       setSaveMessage(error instanceof Error ? error.message : "Tulisan belum berhasil diajukan. Coba lagi.");
+    }
+  };
+
+  const decideOwnerQueueItem = async (id: string, decision: "approve" | "request_changes" | "reject") => {
+    setOwnerDecisionBusy(id);
+    setAdminMessage("");
+    try {
+      const result = await decideOwnerModeration({ id, decision });
+      setOwnerQueue((current) => current.filter((item) => item.id !== id));
+      setAdminMessage(decision === "approve"
+        ? "Karya disetujui dan diterbitkan. Perubahan tersimpan di Spreadsheet Development."
+        : decision === "request_changes"
+          ? "Permintaan revisi tersimpan di Spreadsheet Development."
+          : "Penolakan tersimpan di Spreadsheet Development.");
+      if (decision === "approve") {
+        const refreshed = await getPublicWorks({ page: 1, pageSize: 50 });
+        const authorMap = new Map<string, AuthorProfile>();
+        const mappedWorks: Work[] = refreshed.items.map((item) => {
+          const penName = item.authorPenName || "Penulis RuangTeduh";
+          const authorId = `remote-author-${encodeURIComponent(penName)}`;
+          if (!authorMap.has(authorId)) authorMap.set(authorId, { id: authorId, userId: "", penName, bio: "", avatarUrl: null });
+          return { id: item.id, authorId, title: item.title, summary: item.summary, category: item.category || "Cerita", mood: item.mood || "Golden Afternoon", visibility: "public", status: "published", publishedRevisionId: `remote-revision-${item.id}`, updatedAt: item.publishedAt };
+        });
+        setApiAuthors(Array.from(authorMap.values()));
+        setApiWorks(mappedWorks);
+      }
+    } catch (error) {
+      setAdminMessage(error instanceof Error ? error.message : "Keputusan belum tersimpan. Coba lagi.");
+    } finally {
+      setOwnerDecisionBusy(null);
     }
   };
 
@@ -1107,7 +1154,7 @@ export default function App() {
             <div><p className="eyebrow">RUANGTEDUH · OWNER CONSOLE</p><h2>Portal Pengelola.</h2><p>Pratinjau antarmuka Luxury Edition untuk satu akun Owner.</p></div>
             <button type="button" className="account-chip" onClick={() => setAdminPortalOpen(false)}>Tutup portal</button>
           </div>
-          <div className="admin-preview-warning">AKSES OWNER TERVERIFIKASI — tampilan ini masih pratinjau; tindakan moderasi dan pengelolaan belum tersambung ke backend.</div>
+          <div className="admin-preview-warning">AKSES OWNER TERVERIFIKASI — Antrean Karya terhubung ke Spreadsheet Development. Menu pengelolaan lain masih berupa pratinjau.</div>
           <div className="luxury-admin-layout">
             <nav className="admin-sidebar" aria-label="Menu portal Owner">
               <button type="button" className={adminTab === "overview" ? "active" : ""} onClick={() => setAdminTab("overview")}>Ringkasan</button>
@@ -1119,7 +1166,7 @@ export default function App() {
             </nav>
             <div className="admin-workspace">
               {adminTab === "overview" && <div><p className="eyebrow">OVERVIEW</p><h3>Selamat datang, Penjaga Ruang.</h3><div className="admin-stat-grid"><article><span>Antrean tinjauan</span><strong>{submissions.filter(item => item.status === "pending").length}</strong></article><article><span>Laporan komunitas</span><strong>{communityReports.length}</strong></article><article><span>Komentar tersimpan</span><strong>{communityComments.length}</strong></article><article><span>Draf lokal</span><strong>{drafts.length}</strong></article></div><p className="admin-workspace-note">Angka berasal dari data simulasi pada browser ini, bukan statistik anggota sebenarnya.</p></div>}
-              {adminTab === "publication" && <div><p className="eyebrow">PUBLICATION DESK</p><h3>Antrean penerbitan.</h3>{submissions.filter(item => item.status === "pending").length === 0 ? <p className="empty-drafts">Tidak ada karya menunggu tinjauan.</p> : submissions.filter(item => item.status === "pending").map(item => <article className="admin-queue-card" key={item.id}><div><strong>{item.title}</strong><p>{item.authorPenName} · {item.category}</p></div><div className="review-actions"><button type="button" className="review-approve" onClick={() => { decideSubmission(item.id, "approved"); setAdminMessage("Persetujuan dicatat di simulasi."); }}>Setujui</button><button type="button" className="review-request" onClick={() => { decideSubmission(item.id, "changes_requested"); setAdminMessage("Permintaan revisi dicatat di simulasi."); }}>Minta revisi</button></div></article>)}</div>}
+              {adminTab === "publication" && <div><p className="eyebrow">PUBLICATION DESK</p><h3>Antrean penerbitan.</h3><p className="admin-workspace-note">Data dibaca langsung dari tab POSTS. Persetujuan akan menerbitkan karya ke katalog publik.</p>{ownerQueueLoading ? <p className="empty-drafts">Memuat antrean dari Spreadsheet…</p> : ownerQueue.length === 0 ? <p className="empty-drafts">Tidak ada karya menunggu tinjauan.</p> : ownerQueue.map(item => <article className="admin-queue-card" key={item.id}><div><strong>{item.title}</strong><p>{item.authorName} · {item.category} · {item.mood}</p><p>{item.content.slice(0, 260)}{item.content.length > 260 ? "…" : ""}</p><small>Diajukan: {item.submittedAt ? new Date(item.submittedAt).toLocaleString("id-ID") : "—"}</small></div><div className="review-actions"><button type="button" className="review-approve" disabled={ownerDecisionBusy === item.id} onClick={() => void decideOwnerQueueItem(item.id, "approve")}>Setujui & terbitkan</button><button type="button" className="review-request" disabled={ownerDecisionBusy === item.id} onClick={() => void decideOwnerQueueItem(item.id, "request_changes")}>Minta revisi</button><button type="button" className="review-request" disabled={ownerDecisionBusy === item.id} onClick={() => void decideOwnerQueueItem(item.id, "reject")}>Tolak</button></div></article>)}</div>}
               {adminTab === "community" && <div><p className="eyebrow">COMMUNITY SAFETY</p><h3>Moderasi percakapan.</h3>{communityReports.length === 0 && <p className="empty-drafts">Belum ada laporan komentar.</p>}{communityReports.map(report => { const comment = communityComments.find(item => item.id === report.commentId); return <article className="admin-queue-card" key={report.id}><div><strong>{comment?.authorName ?? "Komentar dihapus"}</strong><p>{comment?.content ?? "Konten tidak tersedia"}</p></div>{comment && <div className="review-actions"><button type="button" className="review-request" onClick={() => { setCommunityComments(current => current.map(item => item.id === comment.id ? { ...item, hidden: !item.hidden } : item)); setAdminMessage(comment.hidden ? "Komentar ditampilkan kembali." : "Komentar disembunyikan."); }}>{comment.hidden ? "Pulihkan" : "Sembunyikan"}</button><button type="button" className="review-request" onClick={() => { setCommunityComments(current => current.filter(item => item.id !== comment.id)); setCommunityReports(current => current.filter(item => item.commentId !== comment.id)); setAdminMessage("Komentar dihapus dari simulasi."); }}>Hapus</button></div>}</article>; })}</div>}
               {adminTab === "homepage" && <form className="admin-cms-form" onSubmit={event => { event.preventDefault(); setAdminMessage("Konten beranda diperbarui untuk pratinjau browser ini."); }}><p className="eyebrow">HOMEPAGE STUDIO</p><h3>Atur pesan utama beranda.</h3><label>Judul utama<input className="studio-input" value={cmsHeroTitle} onChange={event => setCmsHeroTitle(event.target.value)} maxLength={48} /></label><label>Kalimat aksen<input className="studio-input" value={cmsHeroAccent} onChange={event => setCmsHeroAccent(event.target.value)} maxLength={60} /></label><label>Deskripsi<textarea className="studio-input" value={cmsHeroIntro} onChange={event => setCmsHeroIntro(event.target.value)} maxLength={240} rows={3} /></label><label>Pengumuman<textarea className="studio-input" value={cmsAnnouncement} onChange={event => setCmsAnnouncement(event.target.value)} maxLength={500} rows={3} placeholder="Tulis pengumuman untuk pratinjau…" /></label><button type="submit" className="primary-button">Simpan pratinjau</button>{cmsAnnouncement && <p className="admin-announcement-preview"><strong>Pratinjau pengumuman:</strong> {cmsAnnouncement}</p>}</form>}
               {adminTab === "mood" && <form className="admin-cms-form" onSubmit={event => { event.preventDefault(); setMoodQuote(moodQuoteDraft.trim()); setMoodReflection(moodReflectionDraft.trim()); setMoodArchive(current => [{ date: new Date().toISOString(), quote: moodQuoteDraft.trim(), reflection: moodReflectionDraft.trim() }, ...current].slice(0, 90)); setAdminMessage("Mood of the Day disimpan ke arsip simulasi lokal."); }}><p className="eyebrow">DAILY EDITORIAL</p><h3>Kelola Mood of the Day.</h3><label>Kutipan harian<textarea className="studio-input" value={moodQuoteDraft} onChange={event => setMoodQuoteDraft(event.target.value)} maxLength={360} rows={3} required /></label><label>Pertanyaan refleksi<input className="studio-input" value={moodReflectionDraft} onChange={event => setMoodReflectionDraft(event.target.value)} maxLength={180} required /></label><label>Bacaan rekomendasi<select className="studio-input" value={moodRecommendedWorkId} onChange={event => setMoodRecommendedWorkId(event.target.value)}>{works.map(work => <option key={work.id} value={work.id}>{work.title}</option>)}</select></label><button type="submit" className="primary-button">Terbitkan pratinjau hari ini</button><div className="mood-archive-preview"><strong>Arsip lokal · {moodArchive.length} entri</strong>{moodArchive.slice(0,5).map((entry,index)=><article key={entry.date+index}><time>{new Date(entry.date).toLocaleDateString("id-ID")}</time><p>“{entry.quote}”</p></article>)}</div></form>}
