@@ -2056,24 +2056,19 @@
         }
 
         async function sendToCloudflare(action, payload) {
-            const endpoint = String(maintenanceState.cloudflareEndpoint || '').trim();
-            if (!endpoint) {
-                return { ok: false, skipped: true, reason: 'no_endpoint' };
-            }
             try {
-                const res = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: action,
-                        timestamp: new Date().toISOString(),
-                        payload: payload
-                    })
-                });
-                if (!res.ok) {
-                    return { ok: false, status: res.status };
+                let data;
+                if (action === 'complaint') {
+                    const response = await fetch(SECURE_AUTH_API, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'complaint', payload: payload })
+                    });
+                    data = await response.json().catch(() => ({}));
+                    if (!response.ok || data.ok === false) throw new Error(data.error || 'Pengiriman pengaduan gagal.');
+                } else {
+                    data = await secureAdminRequest(action, payload);
                 }
-                const data = await res.json().catch(() => ({ ok: true }));
                 syncCounter.pushed += 1;
                 maintenanceState.lastSyncText = 'sinkron ' + formatDateIndo(new Date().toISOString());
                 updateBackendStatusUI();
@@ -2089,47 +2084,7 @@
                 showToast('Isi URL Cloudflare Worker terlebih dahulu untuk sinkronisasi penuh.', 'warning');
                 return;
             }
-            const res = await sendToCloudflare('sync_all', {
-                ownerProfile: {
-                    displayName: ownerAccount.displayName,
-                    contactEmail: ownerAccount.contactEmail,
-                    contactWhatsapp: ownerAccount.contactWhatsapp
-                },
-                maintenance: {
-                    active: maintenanceState.active,
-                    message: maintenanceState.message,
-                    eta: maintenanceState.eta
-                },
-                audioSettings: {
-                    mode: audioSettings.mode,
-                    presetId: audioSettings.presetId,
-                    customUrl: audioSettings.customUrl,
-                    customName: audioSettings.customName,
-                    mixRain: audioSettings.mixRain,
-                    volume: audioSettings.volume
-                },
-                users: registeredUsers,
-                entries: entries.map((e) => ({
-                    id: e.id,
-                    title: e.title,
-                    category: e.category,
-                    mood: e.mood,
-                    visibility: e.visibility,
-                    chapter: e.chapter,
-                    authorId: e.authorId,
-                    authorName: e.authorName,
-                    createdAt: e.createdAt,
-                    mediaName: e.mediaName,
-                    mediaCaption: e.mediaCaption,
-                    content: e.content
-                })),
-                complaints: complaints
-            });
-            if (res.ok) {
-                showToast('Seluruh data berhasil disinkronkan ke Cloudflare & Spreadsheet.', 'success');
-            } else {
-                showToast('Sinkronisasi gagal. Periksa URL Worker & CORS.', 'error');
-            }
+            showToast('Sinkronisasi massal dinonaktifkan demi keamanan. Data dikirim satu per satu melalui fitur masing-masing.', 'warning');
         }
 
         async function pullDataFromCloudflare() {
@@ -2139,9 +2094,12 @@
                 return;
             }
             try {
-                const res = await fetch(endpoint + '?action=get_all', { method: 'GET' });
+                const headers = {};
+                const token = getAdminSessionToken();
+                if (token) headers.Authorization = 'Bearer ' + token;
+                const res = await fetch(SECURE_AUTH_API + '?action=get_all', { method: 'GET', headers: headers });
                 if (!res.ok) {
-                    showToast('Gagal memuat dari Spreadsheet (status ' + res.status + ').', 'error');
+                    showToast('Gagal memuat data (status ' + res.status + '). Pastikan Admin sudah login.', 'error');
                     return;
                 }
                 const json = await res.json();
@@ -3473,6 +3431,9 @@
                             const item = complaints.find((x) => x.id === id);
                             if (item) {
                                 item.status = item.status === 'Selesai' ? 'Baru' : 'Selesai';
+                                sendToCloudflare('update_complaint', { id: item.id, status: item.status }).then((r) => {
+                                    if (!r.ok) showToast('Status pengaduan belum tersimpan ke database.', 'error');
+                                });
                                 renderAdminUsersAndComplaints();
                                 renderOwnerControls();
                             }
@@ -3482,6 +3443,9 @@
                         btn.addEventListener('click', () => {
                             const id = btn.getAttribute('data-comp-delete');
                             complaints = complaints.filter((x) => x.id !== id);
+                            sendToCloudflare('delete_complaint', { id: id }).then((r) => {
+                                if (!r.ok) showToast('Pengaduan terhapus dari tampilan, tetapi gagal dihapus dari database.', 'error');
+                            });
                             renderAdminUsersAndComplaints();
                             renderOwnerControls();
                         });
@@ -4092,16 +4056,15 @@
                 closeModal('editorModal');
                 renderEntries();
                 if (savedEntry) {
-                    await sendToCloudflare('save_entry', {
-                        id: savedEntry.id,
-                        title: savedEntry.title,
-                        category: savedEntry.category,
-                        mood: savedEntry.mood,
-                        visibility: savedEntry.visibility,
-                        chapter: savedEntry.chapter,
-                        authorName: savedEntry.authorName,
-                        content: savedEntry.content
-                    });
+                    if (isAdmin()) {
+                        const saved = await sendToCloudflare('save_entry', {
+                            id: savedEntry.id, title: savedEntry.title, category: savedEntry.category,
+                            mood: savedEntry.mood, visibility: savedEntry.visibility,
+                            chapter: savedEntry.chapter, authorName: savedEntry.authorName,
+                            content: savedEntry.content
+                        });
+                        if (!saved.ok) showToast('Tulisan tampil di sesi ini, tetapi belum tersimpan di database: ' + (saved.error || 'gagal'), 'warning');
+                    }
                 }
                 showToast(editId ? 'Tulisan berhasil diperbarui.' : 'Tulisan baru berhasil disimpan.', 'success');
             });
@@ -4112,6 +4075,11 @@
                 const target = entries.find((item) => item.id === pendingDeleteId);
                 if (target && canManageEntry(target)) {
                     entries = entries.filter((item) => item.id !== pendingDeleteId);
+                    if (isAdmin()) {
+                        sendToCloudflare('delete_entry', { id: pendingDeleteId }).then((r) => {
+                            if (!r.ok) showToast('Tulisan dihapus dari tampilan, tetapi gagal dihapus dari database.', 'error');
+                        });
+                    }
                     showToast('Tulisan telah dihapus.', 'info');
                 }
                 pendingDeleteId = null;
@@ -4262,6 +4230,17 @@
             updateAudioStatusLabels();
             renderSongPresets();
             restoreAdminSession();
+            fetch(SECURE_AUTH_API + '?action=public_entries')
+                .then((response) => response.ok ? response.json() : null)
+                .then((data) => {
+                    if (data && Array.isArray(data.entries) && data.entries.length) {
+                        const localSeedIds = new Set(entries.map((entry) => entry.id));
+                        const cloudEntries = data.entries.filter((entry) => !localSeedIds.has(entry.id));
+                        entries = cloudEntries.concat(entries);
+                        renderEntries();
+                    }
+                })
+                .catch(() => {});
         }
 
         window.onload = startApp;
