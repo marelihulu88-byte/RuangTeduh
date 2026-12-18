@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "2.0.0-dev",
+  "environment": "development",
+  "dataMode": "mock",
+  "productionConnectionsAllowed": false,
+  "stagingSpreadsheetCreated": false,
+  "entities": {
+    "user": ["id", "displayName", "role", "status"],
+    "authorProfile": ["id", "userId", "penName", "bio", "avatarUrl", "visibility"],
+    "work": ["id", "authorId", "type", "title", "summary", "mood", "visibility", "publicationStatus", "currentPublishedRevisionId"],
+    "workRevision": ["id", "workId", "revisionNumber", "content", "reviewStatus", "createdAt"],
+    "comment": ["id", "workId", "authorId", "parentId", "content", "moderationStatus"],
+    "rating": ["id", "workId", "userId", "stars"],
+    "notification": ["id", "userId", "type", "readAt"],
+    "report": ["id", "reporterId", "targetType", "targetId", "status"]
+  },
+  "publicationStatuses": ["draft", "submitted", "changes_requested", "approved", "published", "rejected", "archived"],
+  "visibility": ["private", "public"],
+  "moderation": {
+    "newWorkRequiresApproval": true,
+    "publishedWorkEditRequiresNewApproval": true,
+    "publicListingRequiresPublishedAndPublic": true
+  },
+  "fixturePolicy": {
+    "syntheticOnly": true,
+    "realEmails": false,
+    "passwordsOrHashes": false,
+    "sessionTokens": false,
+    "privateComplaints": false
+  }
+}
