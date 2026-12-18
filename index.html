@@ -654,8 +654,8 @@
                         <span id="rainIntensityLabel" class="hidden sm:inline">Sedang</span>
                     </button>
 
-                    <!-- Suara Hujan & Piano Malam (Tone.js / Audio Admin) -->
-                    <button id="audioToggleBtn" type="button" title="Putar / hentikan suara hujan &amp; musik"
+                    <!-- Tombol Play / Pause Musik RuangTeduh -->
+                    <button id="audioToggleBtn" type="button" title="Putar atau jeda musik RuangTeduh"
                             class="px-3 py-2 rounded-xl bg-night-800/80 hover:bg-night-700/90 border border-lamp-400/20 text-xs text-lamp-200 flex items-center gap-1.5 transition-colors">
                         <svg id="audioIconOff" class="w-4 h-4 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -815,13 +815,7 @@
 
     <!-- Pemutar Audio Kustom (Diatur Khusus Admin / Owner) -->
     <audio id="customAudioPlayer" loop preload="none" class="hidden"></audio>
-    <div id="soundcloudPlayerWrap" class="hidden fixed bottom-16 left-3 z-30 w-[min(340px,calc(100vw-5rem))] overflow-hidden rounded-2xl border border-lamp-400/30 bg-night-950/95 shadow-2xl backdrop-blur-md">
-        <div class="flex items-center justify-between gap-2 px-3 py-2">
-            <span class="text-[11px] font-semibold text-lamp-200">Musik RuangTeduh · SoundCloud</span>
-            <span class="text-[10px] text-slate-400">Pemutar resmi</span>
-        </div>
-        <iframe id="soundcloudPlayerFrame" title="Pemutar musik SoundCloud RuangTeduh" width="100%" height="100" scrolling="no" frameborder="0" allow="autoplay" loading="lazy"></iframe>
-    </div>
+    <iframe id="soundcloudPlayerFrame" title="Pemutar musik SoundCloud RuangTeduh" width="1" height="1" scrolling="no" frameborder="0" allow="autoplay" aria-hidden="true" tabindex="-1" style="position:fixed;left:-10000px;bottom:0;opacity:0;pointer-events:none"></iframe>
 
     <!-- Tombol Mengambang Ikon Customer Service Wanita (Pojok Kanan Bawah, tanpa teks) -->
     <button id="openComplaintBtn" type="button" aria-label="Layanan Pengguna dan Hubungi Pemilik" title="Layanan &amp; Hubungi Pemilik Website"
@@ -2494,11 +2488,9 @@
         }
 
         function prepareSoundCloudPlayer(url) {
-            const wrap = byId('soundcloudPlayerWrap');
             const frame = byId('soundcloudPlayerFrame');
-            if (!wrap || !frame || !isSoundCloudUrl(url)) return false;
+            if (!frame || !isSoundCloudUrl(url)) return false;
             const embedUrl = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(url.split('?')[0]) + '&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false&color=%23d6ad62';
-            wrap.classList.remove('hidden');
             if (soundcloudWidgetUrl !== embedUrl) {
                 soundcloudWidgetUrl = embedUrl;
                 soundcloudWidgetReady = false;
@@ -2614,7 +2606,7 @@
             const label = byId('audioLabel');
             if (iconOff) iconOff.classList.toggle('hidden', isAudioPlaying);
             if (iconOn) iconOn.classList.toggle('hidden', !isAudioPlaying);
-            if (label) label.textContent = isAudioPlaying ? 'Aktif' : 'Suara';
+            if (label) label.textContent = isAudioPlaying ? 'Pause' : 'Play';
         }
 
         function updateAudioStatusLabels() {
@@ -4198,7 +4190,11 @@
             renderEntries();
             updateAudioStatusLabels();
             renderSongPresets();
-            if (audioSettings.mode === 'soundcloud' && audioSettings.customUrl) prepareSoundCloudPlayer(audioSettings.customUrl);
+            if (audioSettings.mode === 'soundcloud' && audioSettings.customUrl) {
+                prepareSoundCloudPlayer(audioSettings.customUrl);
+                // Mencoba putar otomatis; browser dapat meminta interaksi pengguna terlebih dahulu.
+                setTimeout(() => { if (!isAudioPlaying) startAudio(); }, 1200);
+            }
             restoreAdminSession();
             restoreUserSession();
             fetch(SECURE_AUTH_API + '?action=public_entries')
