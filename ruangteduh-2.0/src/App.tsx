@@ -804,7 +804,8 @@ export default function App() {
               <button type="button" className="reader-control" disabled={readingPage >= readerPages.length - 1} onClick={() => updateReadingPage(readingPage + 1)}>Berikutnya →</button>
             </div>
             <div className="reader-bottom">
-              <button type="button" className="reader-control" onClick={()=>setQuietMode(value=>!value)}>{quietMode?"Keluar Ruang Hening":"Ruang Hening"}</button>\n              <button type="button" className="reader-control" onClick={toggleBookmark}>{bookmarks.some((item) => item.workId === readingWork.id && item.page === readingPage) ? "Hapus penanda" : "Tandai halaman"}</button>
+              <button type="button" className="reader-control" onClick={()=>setQuietMode(value=>!value)}>{quietMode?"Keluar Ruang Hening":"Ruang Hening"}</button>
+              <button type="button" className="reader-control" onClick={toggleBookmark}>{bookmarks.some((item) => item.workId === readingWork.id && item.page === readingPage) ? "Hapus penanda" : "Tandai halaman"}</button>
               <span>Posisi bacaan disimpan otomatis di perangkat ini.</span>
             </div>
             <p className="reader-disclaimer">Pratinjau reader Development. Penomoran halaman dihitung otomatis dari naskah contoh.</p>
