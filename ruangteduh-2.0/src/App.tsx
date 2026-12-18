@@ -24,6 +24,7 @@ const SUBMISSION_KEY = "ruangteduh-2-dev-submissions";
 const FAVORITES_KEY = "ruangteduh-2-dev-favorites";
 const HISTORY_KEY = "ruangteduh-2-dev-reading-history";
 const BOOKMARKS_KEY = "ruangteduh-2-dev-bookmarks";
+const COLLECTIONS_KEY = "ruangteduh-2-dev-collections";
 const PREFERENCES_KEY = "ruangteduh-2-dev-reading-preferences";
 const COMMUNITY_KEY = "ruangteduh-2-dev-community";
 const FOLLOWS_KEY = "ruangteduh-2-dev-follows";
@@ -67,6 +68,7 @@ type MemberNotification = { id: string; type: "comment" | "reply" | "publication
 
 type ReadingRecord = { workId: string; lastPage: number; lastReadAt: string };
 type BookmarkRecord = { workId: string; page: number; createdAt: string };
+type PersonalCollection = { id: string; name: string; workIds: string[]; createdAt: string };
 
 function readPreferences(): { atmosphere: string; fontSize: number } {
   if (!import.meta.env.DEV || typeof window === "undefined") return { atmosphere: "Golden Afternoon", fontSize: 18 };
@@ -164,6 +166,8 @@ export default function App() {
   const [favoriteIds, setFavoriteIds] = useState<string[]>(() => readLocalArray<string>(FAVORITES_KEY));
   const [readingHistory, setReadingHistory] = useState<ReadingRecord[]>(() => readLocalArray<ReadingRecord>(HISTORY_KEY));
   const [bookmarks, setBookmarks] = useState<BookmarkRecord[]>(() => readLocalArray<BookmarkRecord>(BOOKMARKS_KEY));
+  const [collections, setCollections] = useState<PersonalCollection[]>(() => readLocalArray<PersonalCollection>(COLLECTIONS_KEY));
+  const [newCollectionName, setNewCollectionName] = useState("");
   const [readingWorkId, setReadingWorkId] = useState<string | null>(null);
   const [readingPage, setReadingPage] = useState(0);
   const [readerFontSize, setReaderFontSize] = useState(() => readPreferences().fontSize);
@@ -271,8 +275,9 @@ export default function App() {
       window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoriteIds));
       window.localStorage.setItem(HISTORY_KEY, JSON.stringify(readingHistory));
       window.localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+      window.localStorage.setItem(COLLECTIONS_KEY, JSON.stringify(collections));
     } catch { /* development-only reading data */ }
-  }, [favoriteIds, readingHistory, bookmarks]);
+  }, [favoriteIds, readingHistory, bookmarks, collections]);
 
   useEffect(() => {
     if (!readingWorkId) return;
@@ -407,6 +412,24 @@ export default function App() {
 
   const toggleFavorite = (workId: string) => {
     setFavoriteIds((current) => current.includes(workId) ? current.filter((id) => id !== workId) : [workId, ...current]);
+  };
+
+  const createPersonalCollection = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!requireCommunityAccount()) return;
+    const name = newCollectionName.trim();
+    if (name.length < 2 || name.length > 32) return;
+    if (collections.some((item) => item.name.toLocaleLowerCase("id-ID") === name.toLocaleLowerCase("id-ID"))) return;
+    setCollections((current) => [{ id: `collection-${Date.now()}`, name, workIds: [], createdAt: new Date().toISOString() }, ...current]);
+    setNewCollectionName("");
+  };
+
+  const toggleCollectionWork = (collectionId: string, workId: string) => {
+    if (!requireCommunityAccount()) return;
+    setCollections((current) => current.map((item) => item.id !== collectionId ? item : {
+      ...item,
+      workIds: item.workIds.includes(workId) ? item.workIds.filter((id) => id !== workId) : [...item.workIds, workId],
+    }));
   };
 
   const toggleBookmark = () => {
@@ -773,6 +796,12 @@ export default function App() {
               const work = works.find((item) => item.id === mark.workId);
               return work ? <button type="button" className="library-item" key={`${mark.workId}-${mark.page}`} onClick={() => openReaderAtPage(mark.workId, mark.page)}><strong>{work.title}</strong><span>Halaman {mark.page + 1} →</span></button> : null;
             })}
+          </div>
+          <div className="library-panel collection-panel">
+            <h3><span>Koleksi pribadi</span><span>{collections.length}</span></h3>
+            <form className="collection-create" onSubmit={createPersonalCollection}><input className="studio-input" value={newCollectionName} onChange={event => setNewCollectionName(event.target.value)} maxLength={32} minLength={2} placeholder="Nama koleksi baru…" aria-label="Nama koleksi baru" required/><button type="submit" className="reader-link">Buat</button></form>
+            {collections.length===0&&<p className="empty-drafts">Buat koleksi untuk mengelompokkan bacaan favoritmu.</p>}
+            {collections.map(collection=><div className="collection-entry" key={collection.id}><strong>{collection.name}</strong><span>{collection.workIds.length} karya</span><div className="collection-work-list">{works.map(work=><button type="button" key={work.id} className={collection.workIds.includes(work.id)?"in-collection":""} onClick={()=>toggleCollectionWork(collection.id,work.id)}>{collection.workIds.includes(work.id)?"✓ ":"＋ "}{work.title}</button>)}</div></div>)}
           </div>
         </div>
       </section>
