@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
+import { loginDevelopmentAccount, registerDevelopmentAccount, type DevelopmentAccount } from "./data/mockAuth";
 
 type LocalDraft = {
   id: string;
@@ -38,6 +39,13 @@ export default function App() {
   const [body, setBody] = useState("");
   const [saveMessage, setSaveMessage] = useState("Draf tersimpan hanya di perangkat ini");
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
+  const [account, setAccount] = useState<DevelopmentAccount | null>(null);
+  const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [penName, setPenName] = useState("");
+  const [authMessage, setAuthMessage] = useState("");
   const works = getPublicDevelopmentWorks();
   const { authors } = getDevelopmentDataset();
 
@@ -67,6 +75,27 @@ export default function App() {
     }, 700);
     return () => window.clearTimeout(timeout);
   }, [title, category, mood, body, activeDraftId]);
+
+  const submitAuth = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    try {
+      const nextAccount = authMode === "register"
+        ? registerDevelopmentAccount({ email: authEmail, password: authPassword, penName })
+        : loginDevelopmentAccount(authEmail, authPassword);
+      setAccount(nextAccount);
+      setAuthPassword("");
+      setAuthMessage("");
+      setAuthOpen(false);
+    } catch (error) {
+      setAuthMessage(error instanceof Error ? error.message : "Tidak dapat memproses akun.");
+    }
+  };
+
+  const signOut = () => {
+    setAccount(null);
+    setAuthOpen(false);
+    setAuthMessage("Kamu telah keluar dari sesi uji coba.");
+  };
 
   const startNewDraft = () => {
     setActiveDraftId(null);
@@ -99,8 +128,51 @@ export default function App() {
           <span className="brand-mark">rt</span>
           <span>ruangteduh</span>
         </a>
-        <span className="dev-label">2.0 · DEVELOPMENT</span>
+        <div className="header-actions">
+          <span className="dev-label">2.0 · DEVELOPMENT</span>
+          {account ? (
+            <button type="button" className="account-chip" onClick={signOut} title="Keluar dari akun uji coba">
+              {account.penName} · Keluar
+            </button>
+          ) : (
+            <button type="button" className="account-chip" onClick={() => { setAuthOpen((open) => !open); setAuthMessage(""); }}>
+              Masuk / Daftar
+            </button>
+          )}
+        </div>
       </header>
+
+      {authOpen && !account && (
+        <section className="auth-panel" aria-label="Akun anggota uji coba">
+          <div className="auth-heading">
+            <div>
+              <p className="eyebrow">AKUN RUANGTEDUH</p>
+              <h2>{authMode === "register" ? "Buat ruang untuk ceritamu." : "Selamat datang kembali."}</h2>
+              <p className="auth-caption">Simulasi akun khusus Development — belum terhubung ke server.</p>
+            </div>
+            <button type="button" className="auth-close" aria-label="Tutup" onClick={() => setAuthOpen(false)}>×</button>
+          </div>
+          <div className="auth-tabs">
+            <button type="button" className={authMode === "register" ? "active" : ""} onClick={() => { setAuthMode("register"); setAuthMessage(""); }}>Daftar</button>
+            <button type="button" className={authMode === "login" ? "active" : ""} onClick={() => { setAuthMode("login"); setAuthMessage(""); }}>Masuk</button>
+          </div>
+          <form className="auth-form" onSubmit={submitAuth}>
+            {authMode === "register" && (
+              <>
+                <label className="field-label" htmlFor="auth-penname">Nama pena</label>
+                <input id="auth-penname" className="studio-input" value={penName} onChange={(event) => setPenName(event.target.value)} required minLength={2} maxLength={40} placeholder="Nama yang tampil untuk pembaca" />
+              </>
+            )}
+            <label className="field-label" htmlFor="auth-email">Email</label>
+            <input id="auth-email" type="email" autoComplete="email" className="studio-input" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} required placeholder="nama@email.com" />
+            <label className="field-label" htmlFor="auth-password">Kata sandi</label>
+            <input id="auth-password" type="password" autoComplete={authMode === "register" ? "new-password" : "current-password"} className="studio-input" value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} required minLength={8} placeholder="Minimal 8 karakter" />
+            {authMessage && <p className="auth-error" role="alert">{authMessage}</p>}
+            <button type="submit" className="primary-button auth-submit">{authMode === "register" ? "Buat akun uji coba" : "Masuk ke akun uji coba"}</button>
+          </form>
+          <p className="auth-footnote">Jangan gunakan kata sandi asli. Data akun uji coba hanya berada di memori halaman ini dan hilang saat halaman dimuat ulang.</p>
+        </section>
+      )}
 
       <section className="hero">
         <p className="eyebrow">SEBUAH RUANG UNTUK CERITA</p>
@@ -161,12 +233,24 @@ export default function App() {
         </div>
       </section>
 
+      {account && (
+        <section className="member-welcome">
+          <div>
+            <p className="eyebrow">RUANG ANGGOTA</p>
+            <h2>Horas, {account.penName}.</h2>
+            <p>Email akun: {account.email} · peran: Anggota</p>
+          </div>
+          <span className="profile-initial">{account.penName.slice(0, 1).toUpperCase()}</span>
+        </section>
+      )}
+
       <section className="studio-section" id="studio" aria-labelledby="studio-title">
         <div className="section-heading">
           <div>
             <p className="eyebrow">RUANG PRIBADI PENULIS</p>
             <h2 id="studio-title">Writer Studio.</h2>
             <p className="section-note">Tuliskan ide tanpa takut kehilangan draf.</p>
+            {!account && <p className="studio-disclaimer">Mode tamu: editor masih berupa simulasi lokal. Daftar akun uji coba untuk melihat alur anggota.</p>}
           </div>
           <button type="button" className="primary-button" onClick={startNewDraft}>+ Draf baru</button>
         </div>
