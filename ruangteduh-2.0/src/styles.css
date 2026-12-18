@@ -380,3 +380,16 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
 .homepage-announcement { margin:-42px 0 64px; padding:17px 20px; border-left:3px solid var(--terracotta); border-radius:0 12px 12px 0; background:rgba(217,199,165,.22); }
 .homepage-announcement .eyebrow { margin-bottom:8px; }
 .homepage-announcement p:last-child { margin:0; color:#68717b; font:15px/1.7 Georgia,serif; }
+
+
+/* Personal reading collections */
+.collection-panel { min-width:0; }
+.collection-create { display:flex; gap:7px; margin:0 0 13px; }
+.collection-create .studio-input { min-width:0; width:100%; min-height:38px; padding:8px 10px; font-size:10px; }
+.collection-create .reader-link { flex:0 0 auto; }
+.collection-entry { padding:12px 0; border-top:1px solid rgba(38,54,74,.1); }
+.collection-entry > strong { color:var(--navy); font:16px Georgia,serif; }
+.collection-entry > span { margin-left:8px; color:#999187; font-size:9px; }
+.collection-work-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+.collection-work-list button { padding:6px 9px; border:1px solid rgba(38,54,74,.12); border-radius:99px; background:transparent; color:#77736d; font-size:9px; cursor:pointer; }
+.collection-work-list button.in-collection { border-color:#b78a68; background:rgba(217,199,165,.22); color:var(--navy); }
