@@ -7,15 +7,16 @@ This checklist separates completed frontend prototypes from work that must be ve
 - [x] Local Writer Studio with autosaved drafts.
 - [x] Mock member registration/login and public pen-name profile.
 - [x] Local moderation preview for work submissions.
-- [x] Reader, page navigation, font size, bookmarks, and reading history.
-- [x] Personal Library: favorites, recent history, bookmarks.
+- [x] Reader, chapter navigation/table of contents, page navigation, fullscreen, font size, bookmarks, and reading history.
+- [x] Personal Library: favorites, recent history, bookmarks, continue reading, and private collections.
 - [x] Mood of the Day preview.
 - [x] Community prototype: comments, replies, ratings, follows, reports, own-comment deletion.
 - [x] Member dashboard and notification center preview.
 - [x] Ruang Hening focus reader mode.
 - [x] Browser-generated ambient sound modes with separate volume controls and explicit user playback.
 - [x] Smart Discovery client-side search and filters.
-- [x] Luxury Owner Portal preview: overview, publication queue, community reports, homepage CMS, settings preview.
+- [x] Luxury Owner Portal preview: overview, publication queue, community reports, homepage CMS, Mood of the Day editor/archive, settings preview.
+- [x] Typed development API client and service-operation foundation (no endpoint connected).
 
 ## Backend and integration gates — not complete
 - [ ] Create a separate Development Google Spreadsheet; do not reuse production DATABASE RUANGTEDUH.
