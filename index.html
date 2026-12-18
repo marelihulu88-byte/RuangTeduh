@@ -3618,7 +3618,9 @@
             });
 
             // Keluar akun pengguna biasa
-            on('userLogoutBtn', 'click', () => {
+            on('userLogoutBtn', 'click', async () => {
+                try { await secureUserRequest('user_logout', {}); } catch (_) {}
+                setUserSessionToken('');
                 currentUser = null;
                 closeModal('userProfileModal');
                 applyMaintenanceStateUI();
