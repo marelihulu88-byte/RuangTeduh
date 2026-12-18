@@ -196,7 +196,7 @@ export default {
           const email = cleanText(payload.email, 180).toLowerCase();
           const password = String(payload.password || "");
           if (!displayName) return json({ ok: false, error: "Nama wajib diisi." }, 400, origin);
-          if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json({ ok: false, error: "Format email tidak valid." }, 400, origin);
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ ok: false, error: "Format email tidak valid." }, 400, origin);
           if (password.length < 8 || password.length > 128) return json({ ok: false, error: "Kata sandi harus 8 sampai 128 karakter." }, 400, origin);
           const exists = await env.DB.prepare("SELECT id FROM users WHERE lower(email) = ? LIMIT 1").bind(email).first();
           if (exists) return json({ ok: false, error: "Email sudah terdaftar. Silakan masuk." }, 409, origin);
