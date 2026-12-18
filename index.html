@@ -185,6 +185,59 @@
             overflow: hidden;
         }
 
+
+        /* Buku digital pada Ruang Baca: hanya aktif setelah judul dipilih */
+        .book-reader-shell {
+            background: linear-gradient(135deg, #efe0bd 0%, #f8efd9 48%, #e9d7b2 100%);
+            color: #342719;
+            border: 1px solid rgba(226, 190, 125, .75);
+            box-shadow: 0 24px 70px rgba(0,0,0,.55), inset 0 0 35px rgba(111,75,35,.10);
+            position: relative;
+            overflow: hidden;
+        }
+        .book-reader-shell::before {
+            content: "";
+            position: absolute;
+            inset: 0 auto 0 50%;
+            width: 22px;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, rgba(77,49,23,.12), rgba(255,255,255,.30), rgba(77,49,23,.10));
+            pointer-events: none;
+        }
+        .book-cover-heading {
+            color: #51391f !important;
+            text-shadow: 0 1px rgba(255,255,255,.65);
+        }
+        .book-cover-meta { color: #795c38 !important; }
+        .book-page-content {
+            min-height: 290px;
+            max-height: 48vh;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            color: #342719 !important;
+            line-height: 2;
+            padding: 1.2rem clamp(1rem, 4vw, 2.8rem);
+            font-family: 'Lora', Georgia, serif;
+            font-size: var(--reader-book-font, 17px);
+            background: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(113,83,49,.10) 32px);
+            border-left: 1px solid rgba(120,88,48,.16);
+            border-right: 1px solid rgba(120,88,48,.16);
+            animation: bookPageIn .28s ease both;
+        }
+        .book-page-content.poetry-page { text-align: left; line-height: 2.05; }
+        .book-page-number { color: #8b704d; font: 12px 'Inter', sans-serif; letter-spacing: .12em; }
+        .book-nav-btn {
+            background: #51391f; color: #fff3d8; border: 1px solid #9c784a;
+            border-radius: 999px; padding: .55rem 1rem; font-size: 12px; font-weight: 600;
+        }
+        .book-nav-btn:disabled { opacity: .35; cursor: not-allowed; }
+        @keyframes bookPageIn { from { opacity: .35; transform: translateY(7px) rotateX(-2deg); } to { opacity: 1; transform: none; } }
+        @media (max-width: 640px) {
+            .book-reader-shell::before { width: 10px; }
+            .book-page-content { min-height: 250px; max-height: 52vh; padding: 1rem 1.1rem; font-size: var(--reader-book-font, 16px); }
+        }
+
         /* Scrollbar halus bernuansa malam */
         ::-webkit-scrollbar {
             width: 8px;
@@ -1439,7 +1492,7 @@
 
     <!-- ==================== MODAL: RUANG BACA NYAMAN ==================== -->
     <div id="readerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm overflow-y-auto">
-        <div class="glass-panel w-full max-w-3xl rounded-3xl p-5 sm:p-8 my-auto relative fade-in-up border-lamp-400/25">
+        <div class="book-reader-shell w-full max-w-4xl rounded-2xl sm:rounded-3xl p-4 sm:p-7 my-auto relative fade-in-up">
             <!-- Baris Atas Kontrol Baca -->
             <div class="flex flex-wrap items-center justify-between gap-2 mb-6 pr-10">
                 <div id="readerBadges" class="flex flex-wrap items-center gap-1.5"></div>
@@ -1462,10 +1515,10 @@
             </button>
 
             <!-- Judul & Meta -->
-            <div id="readerHeader" class="mb-7">
-                <p id="readerChapter" class="text-xs uppercase tracking-widest text-lamp-300 mb-2 hidden"></p>
-                <h2 id="readerTitle" class="font-display text-2xl sm:text-4xl font-semibold text-lamp-200 leading-snug"></h2>
-                <p id="readerMeta" class="text-xs sm:text-sm text-slate-400 mt-2.5 flex flex-wrap items-center gap-2"></p>
+            <div id="readerHeader" class="mb-5 text-center border-b border-[#9c784a]/35 pb-5 px-5 sm:px-12">
+                <p id="readerChapter" class="text-xs uppercase tracking-widest text-[#8b704d] mb-2 hidden"></p>
+                <h2 id="readerTitle" class="book-cover-heading font-display text-3xl sm:text-5xl font-semibold leading-snug"></h2>
+                <p id="readerMeta" class="book-cover-meta text-xs sm:text-sm mt-2.5 flex flex-wrap justify-center items-center gap-2"></p>
             </div>
 
             <!-- Lampiran Foto / Animasi di Ruang Baca -->
@@ -1475,7 +1528,13 @@
             </figure>
 
             <!-- Isi Bacaan -->
-            <article id="readerContent" class="font-serif text-slate-100/95 text-base sm:text-lg max-h-[54vh] overflow-y-auto pr-2"></article>
+            <div class="text-center text-[10px] uppercase tracking-[.28em] text-[#9a7950] mb-2">— Ruang Baca —</div>
+            <article id="readerContent" class="book-page-content"></article>
+            <div class="flex items-center justify-between gap-3 mt-4 px-1 sm:px-5">
+                <button id="readerPrevPageBtn" type="button" class="book-nav-btn">← Sebelumnya</button>
+                <span id="readerPageIndicator" class="book-page-number">Halaman 1</span>
+                <button id="readerNextPageBtn" type="button" class="book-nav-btn">Berikutnya →</button>
+            </div>
 
             <!-- Aksi Penulis/Admin di Bagian Bawah Ruang Baca -->
             <div id="readerOwnerActions" class="hidden mt-6 pt-4 border-t border-slate-400/15 flex flex-wrap items-center justify-between gap-3">
@@ -3088,6 +3147,53 @@
             });
         }
 
+        function paginateBookText(rawText, isPoetry) {
+            const text = String(rawText || '').replace(/\r\n/g, '\n').trim();
+            if (!text) return ['Belum ada isi tulisan.'];
+            const limit = isPoetry ? 850 : 1250;
+            const chunks = [];
+            let page = '';
+            const blocks = text.split(isPoetry ? /(?=\n)/ : /\n\s*\n/);
+            blocks.forEach((block) => {
+                const part = String(block || '').trim();
+                if (!part) return;
+                if ((page + (page ? (isPoetry ? '\n' : '\n\n') : '') + part).length > limit && page) {
+                    chunks.push(page);
+                    page = '';
+                }
+                if (part.length > limit) {
+                    let remaining = part;
+                    while (remaining.length > limit) {
+                        let cut = remaining.lastIndexOf(' ', limit);
+                        if (cut < limit * .55) cut = limit;
+                        if (page) { chunks.push(page); page = ''; }
+                        chunks.push(remaining.slice(0, cut).trim());
+                        remaining = remaining.slice(cut).trim();
+                    }
+                    page = remaining;
+                } else {
+                    page += (page ? (isPoetry ? '\n' : '\n\n') : '') + part;
+                }
+            });
+            if (page) chunks.push(page);
+            return chunks.length ? chunks : [text];
+        }
+
+        function renderReaderBookPage() {
+            const content = byId('readerContent');
+            const indicator = byId('readerPageIndicator');
+            const prev = byId('readerPrevPageBtn');
+            const next = byId('readerNextPageBtn');
+            if (!content) return;
+            const total = Math.max(1, readerPages.length);
+            readerPageIndex = Math.max(0, Math.min(readerPageIndex, total - 1));
+            content.textContent = readerPages[readerPageIndex] || '';
+            content.scrollTop = 0;
+            if (indicator) indicator.textContent = 'Halaman ' + (readerPageIndex + 1) + ' dari ' + total;
+            if (prev) prev.disabled = readerPageIndex === 0;
+            if (next) next.disabled = readerPageIndex >= total - 1;
+        }
+
         function openReaderModal(entryId) {
             const item = entries.find((e) => e.id === entryId);
             if (!item) return;
@@ -3119,9 +3225,11 @@
             if (titleEl) titleEl.textContent = item.title;
             if (metaEl) metaEl.textContent = 'Oleh ' + (item.authorName || 'Penulis') + ' • ' + formatDateIndo(item.createdAt);
             if (contentEl) {
-                contentEl.textContent = item.content;
-                contentEl.className = 'font-serif text-slate-100/95 max-h-[54vh] overflow-y-auto pr-2 ' + (item.category === 'puisi' ? 'prose-poetry' : 'prose-story');
-                contentEl.style.fontSize = readerFontSize + 'px';
+                readerPages = paginateBookText(item.content || '', item.category === 'puisi');
+                readerPageIndex = 0;
+                contentEl.className = 'book-page-content' + (item.category === 'puisi' ? ' poetry-page' : '');
+                contentEl.style.setProperty('--reader-book-font', readerFontSize + 'px');
+                renderReaderBookPage();
             }
 
             const mediaFig = byId('readerMediaFigure');
@@ -4077,11 +4185,14 @@
                 renderEntries();
             });
 
+            on('readerPrevPageBtn', 'click', () => { readerPageIndex--; renderReaderBookPage(); });
+            on('readerNextPageBtn', 'click', () => { readerPageIndex++; renderReaderBookPage(); });
+
             // Ruang Baca: ukuran huruf, salin, share, sunting & hapus
             on('fontSmallerBtn', 'click', () => {
                 readerFontSize = Math.max(13, readerFontSize - 2);
                 const el = byId('readerContent');
-                if (el) el.style.fontSize = readerFontSize + 'px';
+                if (el) el.style.setProperty('--reader-book-font', readerFontSize + 'px');
             });
             on('fontLargerBtn', 'click', () => {
                 readerFontSize = Math.min(26, readerFontSize + 2);
