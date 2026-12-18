@@ -171,20 +171,21 @@ function doGet(e) {
       });
     }
 
-    const status = getDevelopmentDatabaseStatus();
+    // Lightweight health check: verify only the isolated spreadsheet can be opened.
+    // Full 28-tab/header validation remains available through
+    // getDevelopmentDatabaseStatus() and tampilkanStatusDatabaseDevelopment().
+    const spreadsheet = getDevelopmentSpreadsheet_();
     return jsonResponse_({
-      ok: status.ok,
+      ok: true,
       data: {
         service: "RuangTeduh 2.0 Development API",
-        environment: status.environment,
+        environment: RT2_BOOTSTRAP.environment,
         schemaVersion: RT2_BOOTSTRAP.schemaVersion,
         database: {
           connected: true,
-          name: status.spreadsheetName,
-          expectedTabs: status.expectedTabs,
-          existingTabs: status.existingTabs,
-          schemaValid: status.ok,
-          invalidTabs: status.invalidTabs,
+          name: spreadsheet.getName(),
+          expectedTabs: Object.keys(RT2_SCHEMA).length,
+          schemaCheck: "not_performed_by_health",
         },
         checkedAt: new Date().toISOString(),
       },
