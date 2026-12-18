@@ -3784,6 +3784,7 @@
                 const errEl = byId('adminErrorMsg');
                 const submit = byId('adminSubmitBtn');
                 if (errEl) errEl.classList.add('hidden');
+                const wasSetupMode = adminSetupMode;
                 if (submit) { submit.disabled = true; submit.textContent = 'Memeriksa...'; }
 
                 try {
@@ -3809,7 +3810,7 @@
                         username: result.user.username,
                         email: result.user.email || ownerAccount.email,
                         role: 'admin'
-                    }, adminSetupMode ? 'Akun Admin berhasil dibuat.' : 'Selamat datang kembali di Panel Admin.');
+                    }, wasSetupMode ? 'Akun Admin berhasil dibuat.' : 'Selamat datang kembali di Panel Admin.');
                 } catch (err) {
                     if (errEl) {
                         errEl.textContent = err && err.message ? err.message : 'Tidak dapat menghubungi layanan keamanan Admin.';
