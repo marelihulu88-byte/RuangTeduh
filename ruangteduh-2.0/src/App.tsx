@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
 import { loginDevelopmentAccount, registerDevelopmentAccount, type DevelopmentAccount } from "./data/mockAuth";
 
@@ -76,7 +76,7 @@ export default function App() {
     return () => window.clearTimeout(timeout);
   }, [title, category, mood, body, activeDraftId]);
 
-  const submitAuth = (event: React.FormEvent<HTMLFormElement>) => {
+  const submitAuth = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
       const nextAccount = authMode === "register"
