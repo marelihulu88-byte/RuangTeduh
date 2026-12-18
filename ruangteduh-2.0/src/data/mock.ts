@@ -50,6 +50,10 @@ export const developmentDataset: DevelopmentDataset = {
       workId: "work-demo-001",
       revisionNumber: 1,
       content: "Sore mengajarkan bahwa tidak semua hal harus diselesaikan dengan tergesa-gesa. Ada kalanya kita hanya perlu duduk, menarik napas, dan membiarkan hari menjadi tenang.",
+      chapters: [
+        { id: "chapter-demo-001", title: "Jeda yang Kita Butuhkan", content: "Sore mengajarkan bahwa tidak semua hal harus diselesaikan dengan tergesa-gesa. Ada kalanya kita hanya perlu duduk, menarik napas, dan membiarkan hari menjadi tenang.\n\nKita sering mengira bahwa bergerak cepat adalah satu-satunya cara untuk sampai. Padahal, jeda juga bagian dari perjalanan." },
+        { id: "chapter-demo-002", title: "Cahaya yang Tersisa", content: "Ketika matahari perlahan turun, cahaya terakhir tetap menemukan jalan untuk menyentuh jendela. Begitu pula harapan; ia tidak selalu datang dengan suara keras.\n\nKadang ia hadir sebagai keberanian kecil untuk mencoba sekali lagi esok hari." }
+      ],
       reviewStatus: "approved",
       createdAt: "2026-12-01T08:30:00.000Z",
     },
