@@ -1081,13 +1081,6 @@
                     </div>
                 </div>
 
-                <div id="adminSetupKeyWrap" class="hidden">
-                    <label for="adminSetupKey" class="block text-xs font-medium text-slate-300 mb-1.5">Kunci pengaturan awal (rahasia Cloudflare)</label>
-                    <input id="adminSetupKey" type="password" autocomplete="off" placeholder="Masukkan kunci rahasia yang Anda simpan di Cloudflare"
-                           class="w-full px-4 py-2.5 rounded-xl bg-night-950/80 border border-amber-400/25 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-lamp-400/70">
-                    <p class="text-[10px] text-slate-400 mt-1">Kunci ini hanya untuk membuat akun Admin pertama kali. Jangan bagikan kepada siapa pun.</p>
-                </div>
-
                 <p id="adminErrorMsg" class="hidden text-xs text-rosepetal-300 bg-rosepetal-600/20 border border-rosepetal-400/30 rounded-xl px-3.5 py-2"></p>
 
                 <button id="adminSubmitBtn" type="submit" class="w-full btn-lamp py-3 rounded-xl font-semibold text-sm">
@@ -1704,14 +1697,12 @@
 
         function setAdminSetupMode(enabled) {
             adminSetupMode = !!enabled;
-            const setupField = byId('adminSetupKeyWrap');
             const pass = byId('adminPassword');
             const submit = byId('adminSubmitBtn');
             const toggle = byId('adminSetupToggleBtn');
-            if (setupField) setupField.classList.toggle('hidden', !adminSetupMode);
             if (pass) {
                 pass.autocomplete = adminSetupMode ? 'new-password' : 'current-password';
-                pass.placeholder = adminSetupMode ? 'Buat kata sandi minimal 12 karakter' : 'Masukkan kata sandi admin';
+                pass.placeholder = adminSetupMode ? 'Masukkan kata sandi awal yang Anda atur di Cloudflare' : 'Masukkan kata sandi admin';
             }
             if (submit) submit.textContent = adminSetupMode ? 'Buat Admin Pertama' : 'Masuk ke Panel Admin';
             if (toggle) toggle.textContent = adminSetupMode ? 'Sudah punya akun? Masuk Admin' : 'Pengaturan awal: buat akun Admin pertama';
@@ -3596,7 +3587,6 @@
                 e.preventDefault();
                 const u = String((byId('adminUsername') && byId('adminUsername').value) || '').trim().toLowerCase();
                 const p = String((byId('adminPassword') && byId('adminPassword').value) || '');
-                const setupKey = String((byId('adminSetupKey') && byId('adminSetupKey').value) || '');
                 const errEl = byId('adminErrorMsg');
                 const submit = byId('adminSubmitBtn');
                 if (errEl) errEl.classList.add('hidden');
@@ -3607,17 +3597,15 @@
                     let result;
                     if (adminSetupMode) {
                         if (u !== 'ptrtgtrp') throw new Error('Username Admin pertama harus ptrtgtrp.');
-                        if (p.length < 12) throw new Error('Kata sandi minimal 12 karakter.');
-                        if (!setupKey) throw new Error('Masukkan kunci pengaturan awal dari Cloudflare.');
+                        if (p.length < 8) throw new Error('Kata sandi minimal 8 karakter.');
                         result = await secureAdminRequest('admin_setup', {
-                            username: 'ptrtgtrp', password: p, setupKey
+                            username: 'ptrtgtrp', password: p
                         });
                     } else {
                         if (u !== 'ptrtgtrp') throw new Error('Username Admin adalah ptrtgtrp.');
                         result = await secureAdminRequest('admin_login', { username: u, password: p });
                     }
                     setAdminSessionToken(result.token || '');
-                    if (byId('adminSetupKey')) byId('adminSetupKey').value = '';
                     if (byId('adminLoginForm')) byId('adminLoginForm').reset();
                     setAdminSetupMode(false);
                     finishUserSignIn({
