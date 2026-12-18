@@ -1,0 +1,136 @@
+/**
+ * RUANGTEDUH 2.0 — DEVELOPMENT DATABASE BOOTSTRAP
+ *
+ * Creates/validates an isolated DEVELOPMENT spreadsheet only.
+ * No doGet/doPost API is included. No existing rows are cleared or deleted.
+ *
+ * Required Script Properties:
+ *   RT2_ENV = development
+ *   RT2_DEV_SPREADSHEET_ID = ID of a spreadsheet named exactly
+ *                            DATABASE RUANGTEDUH DEV
+ */
+const RT2_BOOTSTRAP = Object.freeze({
+  environment: "development",
+  requiredSpreadsheetName: "DATABASE RUANGTEDUH DEV",
+  timezone: "Asia/Jakarta",
+  schemaVersion: "2.0-dev-1",
+});
+
+const RT2_SCHEMA = Object.freeze({
+  USERS: ["id", "username", "email", "password_hash", "display_name", "role", "created_at", "status"],
+  SESSIONS: ["token_hash", "user_id", "expires_at", "created_at"],
+  POSTS: ["id", "user_id", "type", "title", "content", "mood", "visibility", "status", "chapter", "author_name", "created_at", "updated_at"],
+  COMPLAINTS: ["id", "sender", "category", "message", "status", "created_at"],
+  APP_SETTINGS: ["key", "value", "updated_at"],
+  LOGIN_ATTEMPTS: ["key", "attempts", "window_started_at"],
+  AUTHOR_PROFILES: ["id", "user_id", "pen_name", "avatar_url", "bio", "visibility", "created_at", "updated_at"],
+  USER_PREFERENCES: ["user_id", "atmosphere", "audio_preferences", "privacy_json", "updated_at"],
+  POST_CATEGORIES: ["id", "name", "slug", "active", "created_at", "updated_at"],
+  POST_CHAPTERS: ["id", "post_id", "chapter_number", "title", "content", "created_at", "updated_at"],
+  POST_REVISIONS: ["id", "post_id", "editor_id", "revision_number", "content_json", "created_at"],
+  POST_MODERATION: ["id", "post_id", "revision_id", "reviewer_id", "decision", "note", "created_at"],
+  POST_MEDIA: ["id", "post_id", "owner_id", "storage_key", "media_type", "status", "created_at"],
+  COMMENTS: ["id", "post_id", "user_id", "parent_id", "content", "status", "created_at", "updated_at"],
+  POST_RATINGS: ["id", "post_id", "user_id", "stars", "updated_at"],
+  FOLLOWS: ["id", "follower_user_id", "followed_user_id", "created_at"],
+  REPORTS: ["id", "reporter_id", "target_type", "target_id", "reason", "status", "reviewed_by", "reviewed_at", "created_at"],
+  USER_FAVORITES: ["id", "user_id", "post_id", "created_at"],
+  BOOKMARKS: ["id", "user_id", "post_id", "chapter_id", "position_json", "updated_at"],
+  READING_HISTORY: ["id", "user_id", "post_id", "last_read_at"],
+  PERSONAL_COLLECTIONS: ["id", "user_id", "name", "visibility", "created_at", "updated_at"],
+  COLLECTION_ITEMS: ["id", "collection_id", "post_id", "added_at"],
+  NOTIFICATIONS: ["id", "user_id", "type", "payload_json", "read_at", "created_at"],
+  MOOD_OF_DAY: ["id", "date", "quote", "atmosphere", "reflection", "recommended_post_id", "status", "created_at", "updated_at"],
+  AUDIO_PRESETS: ["id", "name", "source_type", "source_reference", "license_status", "attribution", "allowed_territories", "review_at", "active"],
+  AUDIT_LOGS: ["id", "actor_id", "action", "target_type", "target_id", "metadata_json", "created_at"],
+  BACKUP_LOGS: ["id", "environment", "status", "location_reference", "created_at", "verified_at"],
+  SYSTEM_EVENTS: ["id", "severity", "event_type", "safe_metadata_json", "created_at"],
+});
+
+/** Run once after setting the two Script Properties. */
+function setupDevelopmentDatabase() {
+  const spreadsheet = getDevelopmentSpreadsheet_();
+  const names = Object.keys(RT2_SCHEMA);
+
+  names.forEach(function (name) {
+    let sheet = spreadsheet.getSheetByName(name);
+    if (!sheet) sheet = spreadsheet.insertSheet(name);
+
+    const headers = RT2_SCHEMA[name];
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    } else {
+      assertExactHeaders_(sheet, headers);
+    }
+
+    sheet.setFrozenRows(1);
+    sheet.getRange(1, 1, 1, headers.length)
+      .setBackground("#26364A")
+      .setFontColor("#F5F0E8")
+      .setFontWeight("bold")
+      .setWrap(true);
+    sheet.setRowHeight(1, 34);
+    headers.forEach(function (_, index) {
+      if (sheet.getColumnWidth(index + 1) < 120) sheet.setColumnWidth(index + 1, 150);
+    });
+  });
+
+  spreadsheet.setSpreadsheetTimeZone(RT2_BOOTSTRAP.timezone);
+  spreadsheet.setSpreadsheetLocale("id_ID");
+  const result = getDevelopmentDatabaseStatus();
+  result.createdOrValidated = names.length;
+  result.schemaVersion = RT2_BOOTSTRAP.schemaVersion;
+  return result;
+}
+
+/** Read-only validation; never returns spreadsheet cell contents. */
+function getDevelopmentDatabaseStatus() {
+  const spreadsheet = getDevelopmentSpreadsheet_();
+  const tabs = Object.keys(RT2_SCHEMA).map(function (name) {
+    const sheet = spreadsheet.getSheetByName(name);
+    if (!sheet) return { name: name, exists: false, columns: 0, dataRows: 0, headersValid: false };
+    const headers = RT2_SCHEMA[name];
+    let valid = false;
+    if (sheet.getLastRow() > 0) {
+      const actual = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+      valid = headers.every(function (header, index) { return String(actual[index]) === header; });
+    }
+    return {
+      name: name,
+      exists: true,
+      columns: sheet.getLastColumn(),
+      dataRows: Math.max(0, sheet.getLastRow() - 1),
+      headersValid: valid,
+    };
+  });
+  return {
+    ok: tabs.every(function (tab) { return tab.exists && tab.headersValid; }),
+    environment: RT2_BOOTSTRAP.environment,
+    spreadsheetName: spreadsheet.getName(),
+    timezone: RT2_BOOTSTRAP.timezone,
+    expectedTabs: Object.keys(RT2_SCHEMA).length,
+    existingTabs: tabs.filter(function (tab) { return tab.exists; }).length,
+    invalidTabs: tabs.filter(function (tab) { return !tab.exists || !tab.headersValid; }).map(function (tab) { return tab.name; }),
+    tabs: tabs,
+  };
+}
+
+function getDevelopmentSpreadsheet_() {
+  const properties = PropertiesService.getScriptProperties();
+  const environment = String(properties.getProperty("RT2_ENV") || "").trim();
+  const spreadsheetId = String(properties.getProperty("RT2_DEV_SPREADSHEET_ID") || "").trim();
+  if (environment !== RT2_BOOTSTRAP.environment) throw new Error("Dibatalkan: RT2_ENV wajib bernilai development.");
+  if (!spreadsheetId) throw new Error("RT2_DEV_SPREADSHEET_ID belum diisi pada Script Properties.");
+
+  const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+  if (spreadsheet.getName() !== RT2_BOOTSTRAP.requiredSpreadsheetName) {
+    throw new Error('Dibatalkan: spreadsheet harus bernama tepat "DATABASE RUANGTEDUH DEV". Tidak ada perubahan dilakukan.');
+  }
+  return spreadsheet;
+}
+
+function assertExactHeaders_(sheet, expected) {
+  const actual = sheet.getRange(1, 1, 1, expected.length).getValues()[0];
+  const matches = expected.every(function (header, index) { return String(actual[index]) === header; });
+  if (!matches) throw new Error("Header tab " + sheet.getName() + " tidak cocok. Tab tidak diubah; periksa header secara manual.");
+}
