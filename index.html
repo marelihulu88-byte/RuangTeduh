@@ -1214,7 +1214,7 @@
                     <label class="block text-xs font-medium text-slate-300">2. Unggah File Lagu Sendiri (.mp3, .wav, .ogg, .m4a)</label>
                     <div class="flex flex-wrap items-center gap-2.5">
                         <label class="cursor-pointer px-4 py-2 rounded-xl bg-lamp-400/15 hover:bg-lamp-400/25 border border-lamp-400/35 text-lamp-200 text-xs font-medium transition-colors">
-                            Pilih File Audio
+                            Pilih File Audio (khusus perangkat ini)
                             <input id="adminAudioFileInput" type="file" accept="audio/*" class="hidden">
                         </label>
                         <button type="button" id="resetSongPresetBtn" class="px-3.5 py-2 rounded-xl bg-night-800 hover:bg-night-700 border border-slate-500/20 text-slate-300 text-xs transition-colors">
@@ -3778,8 +3778,8 @@
                 const label = byId('musicVolumeValue');
                 if (label) label.textContent = v + '%';
                 applyMusicVolume();
-                persistAudioSettings();
             });
+            on('musicVolumeSlider', 'change', () => persistAudioSettings());
 
             // Kontrol Maintenance Khusus Admin
             on('toggleMaintenanceBtn', 'click', () => {
