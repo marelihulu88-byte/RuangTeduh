@@ -254,6 +254,11 @@ export default {
     let action = "";
     if (incoming.pathname === "/api/v1/health") {
       action = "health";
+    } else if (incoming.pathname === "/api/v1/studio/work-status") {
+      action = "my_work_status";
+      const token = readSessionCookie(request);
+      if (!token) return authJsonResponse(failure("UNAUTHENTICATED", "Silakan masuk terlebih dahulu.", requestId), 401, origin, allowedOrigin);
+      params.set("sessionToken", token);
     } else if (incoming.pathname === "/api/v1/studio/drafts") {
       action = "my_drafts";
       const token = readSessionCookie(request);
