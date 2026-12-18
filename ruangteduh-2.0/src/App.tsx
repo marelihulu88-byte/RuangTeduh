@@ -385,6 +385,16 @@ export default function App() {
     }
   };
 
+  const deleteOwnCommunityComment = (commentId: string) => {
+    if (!account) return;
+    const target = communityComments.find((comment) => comment.id === commentId);
+    if (!target || target.authorId !== account.id) return;
+    const idsToDelete = new Set([commentId, ...communityComments.filter((comment) => comment.parentId === commentId).map((comment) => comment.id)]);
+    setCommunityComments((current) => current.filter((comment) => !idsToDelete.has(comment.id)));
+    setCommunityReports((current) => current.filter((report) => !idsToDelete.has(report.commentId)));
+    setCommunityMessage("Komentar milikmu dihapus dari simulasi lokal.");
+  };
+
   const reportCommunityComment = (commentId: string) => {
     if (!requireCommunityAccount()) return;
     if (communityReports.some((report) => report.commentId === commentId && report.reporterId === account!.id)) {
@@ -707,7 +717,7 @@ export default function App() {
                         <p>{comment.content}</p>
                         <div className="comment-tools">
                           <button type="button" onClick={() => { if (requireCommunityAccount()) setReplyTo(replyTo === comment.id ? null : comment.id); }}>Balas</button>
-                          {account?.id !== comment.authorId && <button type="button" onClick={() => reportCommunityComment(comment.id)}>Laporkan</button>}
+                          {account?.id === comment.authorId && <button type="button" onClick={() => deleteOwnCommunityComment(comment.id)}>Hapus</button>}{account?.id !== comment.authorId && <button type="button" onClick={() => reportCommunityComment(comment.id)}>Laporkan</button>}
                         </div>
                         {communityComments.filter((reply) => reply.parentId === comment.id && !reply.hidden).map((reply) => <div className="community-reply" key={reply.id}><div className="comment-meta"><strong>{reply.authorName}</strong><span>Balasan</span></div><p>{reply.content}</p></div>)}
                         {replyTo === comment.id && <div className="reply-form"><textarea className="studio-input" rows={2} maxLength={600} value={replyInputs[comment.id] ?? ""} onChange={(event) => setReplyInputs((current) => ({ ...current, [comment.id]: event.target.value }))} placeholder="Tulis balasan…" /><button type="button" className="reader-link" onClick={() => addCommunityComment(work.id, comment.id)}>Kirim balasan</button></div>}
