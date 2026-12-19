@@ -511,3 +511,49 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
  .public-author-works { grid-template-columns:1fr; padding-bottom:24px; }
 }
 @media(prefers-reduced-motion:reduce) { .public-author-works article { transition:none; } .public-author-works article:hover { transform:none; } }
+
+
+/* Author profile interaction polish — Development only */
+.public-author-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  margin:0 clamp(20px,4vw,42px) 24px;
+}
+.public-author-follow {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:42px;
+  padding:0 18px;
+  border:1px solid rgba(164,124,84,.55);
+  border-radius:999px;
+  background:#263b4a;
+  color:#fffaf0;
+  font:600 11px/1.2 inherit;
+  letter-spacing:.03em;
+  cursor:pointer;
+  transition:background .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+.public-author-follow:hover {
+  transform:translateY(-2px);
+  background:#354e5e;
+  box-shadow:0 8px 20px rgba(38,59,74,.16);
+}
+.public-author-follow > span { color:#e0c99f; font-size:16px; line-height:1; }
+.public-author-follow.is-following {
+  border-color:rgba(164,124,84,.35);
+  background:#eee7da;
+  color:#344656;
+}
+.public-author-follow.is-following > span { color:#9a7650; }
+.public-author-actions > span {
+  color:#928a7e;
+  font-size:10px;
+  line-height:1.5;
+}
+@media(max-width:560px) {
+  .public-author-actions { align-items:flex-start; flex-direction:column; gap:8px; margin-bottom:20px; }
+}
