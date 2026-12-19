@@ -72,7 +72,15 @@ export function submitWorkRevision(workId: string): Promise<{ revisionId: string
   return apiRequest<{ revisionId: string; status: "pending" }>(`/api/v1/studio/works/${encodeURIComponent(workId)}/submit`, { method: "POST" });
 }
 
-export interface CommunityCommentDto { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; }\nexport interface CommunityRatingDto { average: number; count: number; myRating: number | null; }\nexport interface CommunityReportDto { id: string; targetType: string; targetId: string; reason: string; status: string; createdAt: string; comment: { id: string; authorName: string; content: string; status: string } | null; }\n\nexport function getPublicCommunity(workId: string): Promise<{ comments: CommunityCommentDto[]; rating: CommunityRatingDto }> {\n  return apiRequest(`/api/v1/public/works/${encodeURIComponent(workId)}/community`);\n}\n\nexport function addWorkComment(workId: string, content: string, parentId?: string): Promise<{ commentId: string; createdAt: string }> {
+export interface CommunityCommentDto { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; }
+export interface CommunityRatingDto { average: number; count: number; myRating: number | null; }
+export interface CommunityReportDto { id: string; targetType: string; targetId: string; reason: string; status: string; createdAt: string; comment: { id: string; authorName: string; content: string; status: string } | null; }
+
+export function getPublicCommunity(workId: string): Promise<{ comments: CommunityCommentDto[]; rating: CommunityRatingDto }> {
+  return apiRequest(`/api/v1/public/works/${encodeURIComponent(workId)}/community`);
+}
+
+export function addWorkComment(workId: string, content: string, parentId?: string): Promise<{ commentId: string; createdAt: string }> {
   return apiRequest<{ commentId: string }>(`/api/v1/works/${encodeURIComponent(workId)}/comments`, {
     method: "POST",
     body: JSON.stringify({ content, parentId }),
@@ -81,7 +89,7 @@ export interface CommunityCommentDto { id: string; workId: string; parentId: str
 
 export function rateWork(workId: string, stars: number): Promise<{ stars: number; updatedAt: string }> {
   return apiRequest<{ stars: number; updatedAt: string }>(`/api/v1/works/${encodeURIComponent(workId)}/rating`, {
-    method: "PUT",
+    method: "POST",
     body: JSON.stringify({ stars }),
   });
 }
@@ -97,7 +105,11 @@ export function setAuthorFollow(authorId: string, following: boolean): Promise<{
   });
 }
 
-export function deleteWorkComment(commentId: string): Promise<{ deleted: true; commentId: string }> {\n  return apiRequest(`/api/v1/comments/${encodeURIComponent(commentId)}/delete`, { method: "POST", body: JSON.stringify({}) });\n}\n\nexport function reportComment(commentId: string, reason: string): Promise<{ reportId: string; createdAt: string }> {
+export function deleteWorkComment(commentId: string): Promise<{ deleted: true; commentId: string }> {
+  return apiRequest(`/api/v1/comments/${encodeURIComponent(commentId)}/delete`, { method: "POST", body: JSON.stringify({}) });
+}
+
+export function reportComment(commentId: string, reason: string): Promise<{ reportId: string; createdAt: string }> {
   return apiRequest<{ reportId: string }>(`/api/v1/comments/${encodeURIComponent(commentId)}/reports`, {
     method: "POST",
     body: JSON.stringify({ reason }),
