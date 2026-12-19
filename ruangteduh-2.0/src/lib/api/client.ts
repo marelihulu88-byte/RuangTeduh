@@ -47,9 +47,12 @@ export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
   timeoutMs = 12000,
+  showLoading = true,
 ): Promise<T> {
-  activeApiRequests += 1;
-  announceApiLoading(activeApiRequests);
+  if (showLoading) {
+    activeApiRequests += 1;
+    announceApiLoading(activeApiRequests);
+  }
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   const headers = new Headers(init.headers);
@@ -85,7 +88,9 @@ export async function apiRequest<T>(
     throw new ApiClientError("Tidak dapat terhubung ke layanan Development.", "NETWORK_ERROR");
   } finally {
     window.clearTimeout(timeout);
-    activeApiRequests = Math.max(0, activeApiRequests - 1);
-    announceApiLoading(activeApiRequests);
+    if (showLoading) {
+      activeApiRequests = Math.max(0, activeApiRequests - 1);
+      announceApiLoading(activeApiRequests);
+    }
   }
 }
