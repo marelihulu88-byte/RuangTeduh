@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
-import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead, getMyWorkStatuses, updateMyProfile } from "./lib/api/services";
+import { getPublicWorks, getPublicWork, getPublicAuthor, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead, getMyWorkStatuses, updateMyProfile } from "./lib/api/services";
 import type { AuthorProfile, Work, WorkRevision } from "./data/types";
+import type { PublicAuthorProfile } from "./lib/api/contracts";
 import { paginateContent } from "./lib/reader/pagination";
 import type { DevelopmentAccount } from "./data/mockAuth";
 
@@ -205,6 +206,9 @@ export default function App() {
   const [apiRevisions, setApiRevisions] = useState<WorkRevision[]>([]);
   const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "connected" | "fallback">("loading");
   const [readerLoading, setReaderLoading] = useState(false);
+  const [publicAuthor, setPublicAuthor] = useState<PublicAuthorProfile | null>(null);
+  const [publicAuthorLoading, setPublicAuthorLoading] = useState(false);
+  const [publicAuthorError, setPublicAuthorError] = useState("");
   const [readerError, setReaderError] = useState("");
   const mockDataset = getDevelopmentDataset();
   const works = apiWorks ?? getPublicDevelopmentWorks();
@@ -297,8 +301,8 @@ export default function App() {
       const authorMap = new Map<string, AuthorProfile>();
       const mappedWorks: Work[] = result.items.map((item) => {
         const penName = item.authorPenName || "Penulis RuangTeduh";
-        const authorId = `remote-author-${encodeURIComponent(penName)}`;
-        if (!authorMap.has(authorId)) authorMap.set(authorId, { id: authorId, userId: "", penName, bio: "", avatarUrl: null });
+        const authorId = item.authorId || `remote-author-${encodeURIComponent(penName)}`;
+        if (!authorMap.has(authorId)) authorMap.set(authorId, { id: authorId, userId: "", penName, bio: item.authorBio || "", avatarUrl: item.authorAvatarUrl || null });
         return { id: item.id, authorId, title: item.title, summary: item.summary, category: item.category || "Cerita", mood: item.mood || "Golden Afternoon", visibility: "public", status: "published", publishedRevisionId: `remote-revision-${item.id}`, updatedAt: item.publishedAt };
       });
       setApiAuthors(Array.from(authorMap.values()));
@@ -494,6 +498,21 @@ export default function App() {
     void loadRemoteWorkDetail(workId);
     const now = new Date().toISOString();
     setReadingHistory((current) => [{ workId, lastPage: startPage, lastReadAt: now }, ...current.filter((item) => item.workId !== workId)]);
+  };
+
+  const openPublicAuthor = async (authorId: string) => {
+    if (!authorId || authorId.startsWith("remote-author-")) return;
+    setPublicAuthor(null);
+    setPublicAuthorError("");
+    setPublicAuthorLoading(true);
+    try {
+      const profile = await getPublicAuthor(authorId);
+      setPublicAuthor(profile);
+    } catch (error) {
+      setPublicAuthorError(error instanceof Error ? error.message : "Profil penulis belum dapat dimuat.");
+    } finally {
+      setPublicAuthorLoading(false);
+    }
   };
 
   const updateReadingPage = (nextPage: number) => {
@@ -1007,14 +1026,14 @@ export default function App() {
                 <p className="story-category">{work.category} · {work.mood}</p>
                 <h3>{work.title}</h3>
                 <p className="story-summary">{work.summary}</p>
-                <p className="story-author">Oleh {author?.penName ?? "Penulis RuangTeduh"}</p>
+                <p className="story-author">Oleh {author?.id && !author.id.startsWith("remote-author-") ? <button type="button" className="author-profile-link" onClick={() => void openPublicAuthor(author.id)}>{author?.penName ?? "Penulis RuangTeduh"}</button> : (author?.penName ?? "Penulis RuangTeduh")}</p>
                 <div className="story-actions">
                   <button type="button" className="reader-link" onClick={() => openReader(work.id)}>Baca karya</button>
                   <button type="button" className={`favorite-button ${favoriteIds.includes(work.id) ? "is-favorite" : ""}`} aria-pressed={favoriteIds.includes(work.id)} onClick={() => toggleFavorite(work.id)}>{favoriteIds.includes(work.id) ? "♥ Tersimpan" : "♡ Favorit"}</button>
                 </div>
                 <div className="story-community">
                   <div className="community-author-row">
-                    <span>Penulis: {author?.penName ?? "Penulis RuangTeduh"}</span>
+                    <span>Penulis: {author?.id && !author.id.startsWith("remote-author-") ? <button type="button" className="author-profile-link" onClick={() => void openPublicAuthor(author.id)}>{author?.penName ?? "Penulis RuangTeduh"}</button> : (author?.penName ?? "Penulis RuangTeduh")}</span>
                     {author && <button type="button" className="follow-button" aria-pressed={followedAuthorIds.includes(author.id)} onClick={() => toggleFollow(author.id)}>{followedAuthorIds.includes(author.id) ? "✓ Mengikuti" : "+ Ikuti penulis"}</button>}
                   </div>
                   <div className="rating-row">
