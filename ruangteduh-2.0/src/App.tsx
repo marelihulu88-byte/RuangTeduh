@@ -1162,7 +1162,7 @@ export default function App() {
 
       {account && (
         <section className="member-welcome profile-summary">
-          <div><p className="eyebrow">PROFIL PENULIS</p><h2>{account.penName}</h2><p>{account.bio || "Bio belum ditambahkan."}</p><span className="profile-private">Email privat · {account.email}</span></div>
+          <div className="profile-summary-identity">{profileAvatarUrl ? <img className="profile-summary-avatar" src={profileAvatarUrl} alt="Foto profil" /> : <span className="profile-avatar-fallback">{account.penName.slice(0, 1).toUpperCase()}</span>}<div><p className="eyebrow">PROFIL PENULIS</p><h2>{account.penName}</h2><p>{account.bio || "Bio belum ditambahkan."}</p><span className="profile-private">Email privat · {account.email}</span></div></div>
           <button type="button" className="account-chip" onClick={() => setProfileOpen(true)}>Edit profil</button>
         </section>
       )}
