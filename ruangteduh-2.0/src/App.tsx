@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
-import { getPublicWorks, getPublicWork, getPublicAuthor, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead, getMyWorkStatuses, updateMyProfile } from "./lib/api/services";
+import { getPublicWorks, getPublicWork, getPublicAuthor, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead, getMyWorkStatuses, updateMyProfile, getMyFollowedAuthors, setAuthorFollow } from "./lib/api/services";
 import type { AuthorProfile, Work, WorkRevision } from "./data/types";
 import type { PublicAuthorProfile } from "./lib/api/contracts";
 import { paginateContent } from "./lib/reader/pagination";
@@ -169,7 +169,8 @@ export default function App() {
   const readerWindowRef = useRef<HTMLElement | null>(null);
   const [readerFontSize, setReaderFontSize] = useState(() => readPreferences().fontSize);
   const [communityComments, setCommunityComments] = useState<CommunityComment[]>(() => readLocalArray<CommunityComment>(COMMUNITY_KEY));
-  const [followedAuthorIds, setFollowedAuthorIds] = useState<string[]>(() => readLocalArray<string>(FOLLOWS_KEY));
+  const [followedAuthorIds, setFollowedAuthorIds] = useState<string[]>([]);
+  const [followBusyAuthorId, setFollowBusyAuthorId] = useState<string | null>(null);
   const [ratings, setRatings] = useState<Record<string, Record<string, number>>>(() => {
     if (!import.meta.env.DEV || typeof window === "undefined") return {};
     try { return JSON.parse(window.localStorage.getItem(RATINGS_KEY) || "{}") as Record<string, Record<string, number>>; } catch { return {}; }
@@ -243,6 +244,21 @@ export default function App() {
     }).catch(() => { /* No active Development session. */ });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!account?.id) {
+      setFollowedAuthorIds([]);
+      setFollowBusyAuthorId(null);
+      return;
+    }
+    let active = true;
+    getMyFollowedAuthors().then((result) => {
+      if (active) setFollowedAuthorIds(result.authorIds);
+    }).catch(() => {
+      if (active) setCommunityMessage("Daftar penulis yang diikuti gagal dimuat. Coba muat ulang halaman.");
+    });
+    return () => { active = false; };
+  }, [account?.id]);
 
   useEffect(() => {
     if (!account?.id) {
@@ -589,13 +605,20 @@ export default function App() {
     setCommunityMessage("Penilaian diperbarui di simulasi Development.");
   };
 
-  const toggleFollow = (authorId: string) => {
-    if (!requireCommunityAccount()) return;
+  const toggleFollow = async (authorId: string) => {
+    if (!requireCommunityAccount() || followBusyAuthorId) return;
     const alreadyFollowing = followedAuthorIds.includes(authorId);
-    setFollowedAuthorIds((current) => alreadyFollowing ? current.filter((id) => id !== authorId) : [...current, authorId]);
-    if (!alreadyFollowing) {
-      const followed = authors.find((author) => author.id === authorId);
-      pushNotification("follow", "Penulis berhasil diikuti", `Kamu sekarang mengikuti ${followed?.penName ?? "penulis ini"}.`);
+    setFollowBusyAuthorId(authorId);
+    try {
+      const result = await setAuthorFollow(authorId, !alreadyFollowing);
+      setFollowedAuthorIds((current) => result.following
+        ? (current.includes(authorId) ? current : [...current, authorId])
+        : current.filter((id) => id !== authorId));
+      setCommunityMessage(result.following ? "Penulis berhasil diikuti dan tersimpan di akunmu." : "Kamu berhenti mengikuti penulis ini.");
+    } catch (error) {
+      setCommunityMessage(error instanceof Error ? error.message : "Status mengikuti penulis gagal disimpan.");
+    } finally {
+      setFollowBusyAuthorId(null);
     }
   };
 
@@ -871,12 +894,13 @@ export default function App() {
                   type="button"
                   className={followedAuthorIds.includes(publicAuthor.id) ? "public-author-follow is-following" : "public-author-follow"}
                   aria-pressed={followedAuthorIds.includes(publicAuthor.id)}
-                  onClick={() => toggleFollow(publicAuthor.id)}
+                  disabled={!account || followBusyAuthorId === publicAuthor.id}
+                  onClick={() => void toggleFollow(publicAuthor.id)}
                 >
                   <span aria-hidden="true">{followedAuthorIds.includes(publicAuthor.id) ? "✓" : "+"}</span>
-                  {followedAuthorIds.includes(publicAuthor.id) ? "Mengikuti penulis" : "Ikuti penulis"}
+                  {followBusyAuthorId === publicAuthor.id ? "Menyimpan…" : followedAuthorIds.includes(publicAuthor.id) ? "Mengikuti penulis" : "Ikuti penulis"}
                 </button>
-                <span>{account ? "Preferensi mengikuti tersimpan di perangkat Development ini." : "Masuk untuk mengikuti penulis dan menyimpan preferensimu."}</span>
+                <span>{account ? "Daftar penulis tersimpan di akun dan Spreadsheet Development." : "Masuk untuk mengikuti penulis dan menyimpan daftar di akunmu."}</span>
               </div>
               <div className="public-author-stat-grid">
                 <article><span>KARYA TERBIT</span><strong>{publicAuthor.publishedWorksCount}</strong><small>Tulisan yang tersedia untuk dibaca</small></article>
