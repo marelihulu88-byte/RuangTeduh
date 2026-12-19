@@ -550,6 +550,23 @@ export default function App() {
     setNotifications((current) => [{ id: `notice-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, type, title, message, createdAt: new Date().toISOString(), read: false }, ...current].slice(0, 60));
   };
 
+  const refreshNotifications = async () => {
+    if (!account) return;
+    try {
+      const result = await getMyNotifications();
+      setNotifications(result.items.map((item) => ({
+        id: item.id,
+        type: item.type === "publication_approved" ? "publication" : item.type === "publication_update" ? "revision" : "publication",
+        title: item.title,
+        message: item.message,
+        createdAt: item.createdAt,
+        read: Boolean(item.readAt),
+      })));
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : "Notifikasi belum dapat dimuat dari Spreadsheet Development.");
+    }
+  };
+
   const markNotificationRead = async (id: string) => {
     try {
       await markMyNotificationRead(id);
@@ -848,7 +865,7 @@ export default function App() {
           <a className="account-chip" href="#cerita-pilihan">Jelajahi karya</a>
           {account ? (
             <>
-              <button type="button" className="account-chip notification-trigger" aria-expanded={notificationOpen} onClick={() => setNotificationOpen((open) => !open)}>Notifikasi {notifications.filter((item) => !item.read).length > 0 && <span className="notification-count">{notifications.filter((item) => !item.read).length}</span>}</button>
+              <button type="button" className="account-chip notification-trigger" aria-expanded={notificationOpen} onClick={() => { const next = !notificationOpen; setNotificationOpen(next); if (next) void refreshNotifications(); }}>Notifikasi {notifications.filter((item) => !item.read).length > 0 && <span className="notification-count">{notifications.filter((item) => !item.read).length}</span>}</button>
               <button type="button" className="account-chip" onClick={() => setProfileOpen((open) => !open)}>Profil</button>
               <button type="button" className="account-chip" onClick={signOut} title="Keluar dari akun uji coba">
                 {account.penName} · Keluar
@@ -1225,7 +1242,7 @@ export default function App() {
 
       {account && (
         <section className="member-dashboard" aria-label="Dashboard anggota">
-          <div className="member-dashboard-heading"><div><p className="eyebrow">DASHBOARD ANGGOTA</p><h2>Ruangmu, {account.penName}.</h2><p>Ringkasan aktivitas menulismu.</p></div><button type="button" className="account-chip" onClick={() => setNotificationOpen(true)}>Buka notifikasi</button></div>
+          <div className="member-dashboard-heading"><div><p className="eyebrow">DASHBOARD ANGGOTA</p><h2>Ruangmu, {account.penName}.</h2><p>Ringkasan aktivitas menulismu.</p></div><button type="button" className="account-chip" onClick={() => { setNotificationOpen(true); void refreshNotifications(); }}>Buka notifikasi</button></div>
           <div className="member-stat-grid">
             <article><span>Draf tersimpan</span><strong>{drafts.length}</strong></article>
             <article><span>Karya dikirim</span><strong>{submissions.filter((item) => item.authorId === account.id).length}</strong></article>
