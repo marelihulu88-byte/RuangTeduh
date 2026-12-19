@@ -206,6 +206,7 @@ export default function App() {
   const [readerLoading, setReaderLoading] = useState(false);
   const [apiLoadingCount, setApiLoadingCount] = useState(0);
   const [apiLoadingSlow, setApiLoadingSlow] = useState(false);
+  const [writerEditorFocused, setWriterEditorFocused] = useState(false);
   const [publicAuthor, setPublicAuthor] = useState<PublicAuthorProfile | null>(null);
   const [publicAuthorLoading, setPublicAuthorLoading] = useState(false);
   const [publicAuthorError, setPublicAuthorError] = useState("");
@@ -914,7 +915,7 @@ export default function App() {
 
   return (
     <main className="app-shell" data-atmosphere={selectedAtmosphere.toLowerCase().replaceAll(" ", "-")} data-quiet={quietMode}>
-      {apiLoadingCount > 0 && <div className="rt2-loading-screen" role="status" aria-live="polite"><div className="rt2-loading-card"><div className="rt2-loading-mark">rt</div><div className="rt2-loading-orbit"><span /><span /><span /></div><p className="eyebrow">RUANGTEDUH · DEVELOPMENT</p><h2>{apiLoadingSlow ? "Kami sedang menghubungkan ruangmu." : "Menyiapkan ruang teduh."}</h2><p>{apiLoadingSlow ? "Server membutuhkan sedikit waktu. Mohon tunggu, jangan tekan tombol berulang kali." : "Menghubungkan dengan aman ke ruang baca dan tulismu."}</p><div className="rt2-loading-track"><span /></div><small>{apiLoadingSlow ? "Koneksi masih diproses…" : "Memeriksa koneksi…"}</small></div></div>}
+      {apiLoadingCount > 0 && !writerEditorFocused && <div className="rt2-loading-screen" role="status" aria-live="polite"><div className="rt2-loading-card"><div className="rt2-loading-mark">rt</div><div className="rt2-loading-orbit"><span /><span /><span /></div><p className="eyebrow">RUANGTEDUH · DEVELOPMENT</p><h2>{apiLoadingSlow ? "Kami sedang menghubungkan ruangmu." : "Menyiapkan ruang teduh."}</h2><p>{apiLoadingSlow ? "Server membutuhkan sedikit waktu. Mohon tunggu, jangan tekan tombol berulang kali." : "Menghubungkan dengan aman ke ruang baca dan tulismu."}</p><div className="rt2-loading-track"><span /></div><small>{apiLoadingSlow ? "Koneksi masih diproses…" : "Memeriksa koneksi…"}</small></div></div>}
       <header className="topbar">
         <a className="brand" href="/" aria-label="RuangTeduh beranda">
           <span className="brand-mark">rt</span>
@@ -1386,7 +1387,7 @@ export default function App() {
               <span className="local-only">SPREADSHEET DEVELOPMENT</span>
             </div>
             <label className="field-label" htmlFor="draft-title">Judul karya</label>
-            <input id="draft-title" className="studio-input title-input" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Beri judul pada ceritamu…" maxLength={120} />
+            <input id="draft-title" className="studio-input title-input" value={title} onFocus={() => setWriterEditorFocused(true)} onBlur={() => setWriterEditorFocused(false)} onChange={(event) => setTitle(event.target.value)} placeholder="Beri judul pada ceritamu…" maxLength={120} />
             <div className="field-row">
               <div>
                 <label className="field-label" htmlFor="draft-category">Kategori</label>
@@ -1402,7 +1403,7 @@ export default function App() {
               </div>
             </div>
             <label className="field-label" htmlFor="draft-content">Isi tulisan</label>
-            <textarea id="draft-content" className="studio-input editor-textarea" value={body} onChange={(event) => setBody(event.target.value)} placeholder="Mulailah dari satu kalimat kecil…" />
+            <textarea id="draft-content" className="studio-input editor-textarea" value={body} onFocus={() => setWriterEditorFocused(true)} onBlur={() => setWriterEditorFocused(false)} onChange={(event) => setBody(event.target.value)} placeholder="Mulailah dari satu kalimat kecil…" />
             <div className="editor-footer">
               <span>{body.trim() ? body.trim().split(/\s+/).length : 0} kata</span>
               <span>Draf belum dikirim untuk moderasi</span>
