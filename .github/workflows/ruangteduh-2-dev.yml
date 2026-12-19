@@ -41,5 +41,7 @@ jobs:
         run: npm test
       - name: Check Cloudflare Development gateway syntax
         run: node --check backend/cloudflare/worker.js
+      - name: Check Apps Script Development syntax
+        run: node --check < backend/apps-script/Code.gs
       - name: Check TypeScript and build
         run: npm run build
