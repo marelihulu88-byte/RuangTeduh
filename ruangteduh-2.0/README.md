@@ -28,8 +28,8 @@ No production integration is configured in this foundation.
 - Atmosphere selection: Golden Afternoon, Purple Sunset, Midnight Blue, Rainy Midnight.
 - Writer Studio, local draft autosave, member/profile simulation, and work-review preview.
 - Digital reader with chapter navigation, fullscreen, reading progress, bookmarks, and private collections.
-- Community preview: comments/replies, ratings, follows, reports, and member-owned comment deletion.
-- Member dashboard and browser-local notification center.
+- Community: comments/replies, ratings, follows, reports, and member-owned comment deletion. Comments, ratings, and reports use the isolated Development Apps Script + Spreadsheet API; follows and publication notifications are also server-backed.
+- Member dashboard and notification center; publication/follow notifications are stored in the Development Spreadsheet.
 - Ruang Hening and browser-generated ambient sound profiles; playback requires a user gesture.
 - Smart Discovery search and category/atmosphere filters.
 - Luxury Owner Portal preview for publication, community reports, homepage CMS, and Mood of the Day.
@@ -40,4 +40,4 @@ No production integration is configured in this foundation.
 - GitHub Actions runs dependency audit, unit tests, and build checks on the isolated development branch.
 
 ## Important status
-All current account, moderation, community, notification, library, CMS, and admin behaviors are frontend development simulations. The typed API client and service contracts are prepared but no development API endpoint is configured. Do not deploy this folder to the production domain until the separate Development spreadsheet, Apps Script deployment, API gateway, server-side authorization, backup/restore tests, and explicit production approval are complete.
+Authentication, writer drafts, publication moderation, author follows, and publication notifications are already connected to the isolated Development Spreadsheet through Apps Script and the separate Cloudflare Development Worker. Community comments, ratings, and reports now have server-side routes and Spreadsheet persistence; Owner report moderation is connected as well. The remaining frontend-only areas (such as selected reading-library preferences, homepage CMS preview, and Mood of the Day preview) are still simulations.\n\nBefore sharing the Development site with friends, update and redeploy the Development Apps Script using the current backend/apps-script/Code.gs, then confirm the separate Cloudflare Worker deployment from branch ruangteduh-2.0-dev is Ready. Never deploy this workspace to the production domain until backup/restore tests and explicit production approval are complete.
