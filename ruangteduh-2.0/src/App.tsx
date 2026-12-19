@@ -129,6 +129,7 @@ export default function App() {
   const [saveMessage, setSaveMessage] = useState("Draf akun tersimpan di Spreadsheet Development");
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
   const [savingDraft, setSavingDraft] = useState(false);
+  const [submittingWork, setSubmittingWork] = useState(false);
   const [account, setAccount] = useState<DevelopmentAccount | null>(null);
   const [submissions, setSubmissions] = useState<LocalSubmission[]>(readLocalSubmissions);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -787,32 +788,37 @@ export default function App() {
   };
 
   const submitCurrentWork = async () => {
+    if (submittingWork) return;
     if (!account) {
+      setSaveMessage("Silakan masuk terlebih dahulu untuk mengirim karya.");
       setAuthOpen(true);
-      setAuthMode("register");
-      setAuthMessage("Daftar atau masuk terlebih dahulu untuk mengirim karya.");
+      setAuthMode("login");
       return;
     }
     if (title.trim().length < 3 || body.trim().length < 30) {
-      setSaveMessage("Isi judul minimal 3 karakter dan tulisan minimal 30 karakter.");
+      setSaveMessage("Belum bisa dikirim: judul minimal 3 karakter dan isi tulisan minimal 30 karakter.");
       return;
     }
+    setSubmittingWork(true);
+    setSaveMessage("Sedang menyimpan dan mengirim karya ke antrean Owner…");
     try {
-      setSaveMessage("Menyimpan dan mengajukan tulisan ke moderasi Development…");
       const saved = await saveMyDraft({
         ...(activeDraftId ? { id: activeDraftId } : {}),
         title: title.trim(),
         category,
         mood,
         content: body.trim(),
-      });
-      await submitMyDraft(saved.draft.id);
+      }, false);
+      await submitMyDraft(saved.draft.id, false);
       setActiveDraftId(null);
       setDrafts((current) => current.filter((draft) => draft.id !== saved.draft.id));
-      setSaveMessage("Tulisan berhasil diajukan dan tersimpan di antrean pemeriksaan Admin.");
-      pushNotification("publication", "Tulisan masuk antrean pemeriksaan", `“${title.trim()}” menunggu pemeriksaan Admin.`);
+      setSaveMessage("Berhasil! Karya sudah dikirim ke antrean pemeriksaan Owner.");
+      pushNotification("publication", "Tulisan masuk antrean pemeriksaan", `“${title.trim()}” menunggu pemeriksaan Owner.`);
+      void getMyWorkStatuses().then((result) => setMyWorkStatuses(result.items)).catch(() => undefined);
     } catch (error) {
-      setSaveMessage(error instanceof Error ? error.message : "Tulisan belum berhasil diajukan. Coba lagi.");
+      setSaveMessage(error instanceof Error ? `Gagal mengirim: ${error.message}` : "Gagal mengirim karya. Silakan coba lagi.");
+    } finally {
+      setSubmittingWork(false);
     }
   };
 
@@ -1394,7 +1400,7 @@ export default function App() {
             </div>
             <div className="editor-actions">
               <button type="button" className="primary-button" onClick={() => void saveCurrentDraft()} disabled={savingDraft || !account}>{savingDraft ? "Menyimpan…" : "Simpan Draf"}</button>
-              <button type="button" className="primary-button" onClick={submitCurrentWork}>Kirim untuk ditinjau</button>
+              <button type="button" className="primary-button" onClick={() => void submitCurrentWork()} disabled={submittingWork || !account}>{submittingWork ? "Mengirim…" : "Kirim untuk ditinjau"}</button>
               <span>Simpan draf terlebih dahulu. Karya hanya dikirim ke Admin setelah kamu memilih “Kirim untuk ditinjau”.</span>
             </div>
           </div>
