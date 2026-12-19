@@ -72,7 +72,7 @@ export function submitWorkRevision(workId: string): Promise<{ revisionId: string
   return apiRequest<{ revisionId: string; status: "pending" }>(`/api/v1/studio/works/${encodeURIComponent(workId)}/submit`, { method: "POST" });
 }
 
-export interface CommunityCommentDto { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; }
+export interface CommunityCommentDto { id: string; workId: string; parentId: string | null; authorId: string; isMine?: boolean; authorName: string; content: string; createdAt: string; }
 export interface CommunityRatingDto { average: number; count: number; myRating: number | null; }
 export interface CommunityReportDto { id: string; targetType: string; targetId: string; reason: string; status: string; createdAt: string; comment: { id: string; authorName: string; content: string; status: string } | null; }
 
