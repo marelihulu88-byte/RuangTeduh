@@ -171,6 +171,7 @@ export default function App() {
   const [followedAuthorIds, setFollowedAuthorIds] = useState<string[]>([]);
   const [followBusyAuthorId, setFollowBusyAuthorId] = useState<string | null>(null);
   const [ratings, setRatings] = useState<Record<string, Record<string, number>>>({});
+  const [ratingSummaries, setRatingSummaries] = useState<Record<string, { average: number; count: number }>>({});
   const [communityReports, setCommunityReports] = useState<CommunityReport[]>([]);
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [replyTo, setReplyTo] = useState<string | null>(null);
@@ -227,17 +228,24 @@ export default function App() {
     const haystack = [work.title, work.summary, work.category, work.mood, author?.penName ?? "", revision?.content ?? ""].join(" ").toLocaleLowerCase("id-ID");
     return (!query || haystack.includes(query)) && (discoveryCategory === "Semua kategori" || work.category === discoveryCategory) && (discoveryMood === "Semua suasana" || work.mood === discoveryMood);
   });
+  const communityWorkIds = visibleWorks.map((work) => work.id).join("|");
 
   useEffect(() => {
-    if (!readingWorkId) return;
+    const ids = communityWorkIds.split("|").filter(Boolean);
+    if (!ids.length) { setCommunityComments([]); return; }
     let active = true;
-    getPublicCommunity(readingWorkId).then((result) => {
+    Promise.all(ids.map(async (id) => ({ id, data: await getPublicCommunity(id) }))).then((results) => {
       if (!active) return;
-      setCommunityComments((current) => [...current.filter((item) => item.workId !== readingWorkId), ...result.comments.map((item) => ({ ...item, reported: false, hidden: false }))]);
-      if (account?.id && result.rating.myRating) setRatings((current) => ({ ...current, [readingWorkId]: { ...(current[readingWorkId] || {}), [account.id]: result.rating.myRating! } }));
+      setCommunityComments(results.flatMap(({ data }) => data.comments.map((item) => ({ ...item, reported: false, hidden: false }))));
+      setRatingSummaries(Object.fromEntries(results.map(({ id, data }) => [id, { average: data.rating.average, count: data.rating.count }])));
+      if (account?.id) setRatings((current) => {
+        const next = { ...current };
+        results.forEach(({ id, data }) => { if (data.rating.myRating) next[id] = { ...(next[id] || {}), [account.id]: data.rating.myRating! }; });
+        return next;
+      });
     }).catch((error) => { if (active) setCommunityMessage(error instanceof Error ? error.message : "Percakapan gagal dimuat dari server."); });
     return () => { active = false; };
-  }, [readingWorkId, account?.id]);
+  }, [communityWorkIds, account?.id]);
 
   useEffect(() => {
     if (account?.role !== "owner" || adminTab !== "community") return;
@@ -634,6 +642,8 @@ export default function App() {
     if (!requireCommunityAccount()) return;
     try {
       await saveWorkRating(workId, score);
+      const latest = await getPublicCommunity(workId);
+      setRatingSummaries((current) => ({ ...current, [workId]: { average: latest.rating.average, count: latest.rating.count } }));
       setRatings((current) => ({ ...current, [workId]: { ...(current[workId] ?? {}), [account!.id]: score } }));
       setCommunityMessage("Rating berhasil disimpan ke Spreadsheet Development.");
     } catch (error) { setCommunityMessage(error instanceof Error ? error.message : "Rating gagal disimpan."); }
@@ -1176,7 +1186,7 @@ export default function App() {
                     <div className="rating-stars" aria-label="Beri penilaian 1 sampai 5 bintang">
                       {[1,2,3,4,5].map((score) => <button type="button" key={score} aria-label={`${score} bintang`} aria-pressed={Boolean(account && ratings[work.id]?.[account.id] === score)} onClick={() => rateWork(work.id, score)}>{(account && (ratings[work.id]?.[account.id] ?? 0) >= score) ? "★" : "☆"}</button>)}
                     </div>
-                    <span>{Object.values(ratings[work.id] ?? {}).length ? (Object.values(ratings[work.id] ?? {}).reduce((sum, score) => sum + score, 0) / Object.values(ratings[work.id] ?? {}).length).toFixed(1) : "—"}</span>
+                    <span>{ratingSummaries[work.id]?.count ? `${ratingSummaries[work.id].average.toFixed(1)} · ${ratingSummaries[work.id].count} penilaian` : "Belum ada penilaian"}</span>
                   </div>
                   <div className="comment-list">
                     {(communityComments.filter((comment) => comment.workId === work.id && !comment.parentId && !comment.hidden)).map((comment) => (
