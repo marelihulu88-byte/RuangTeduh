@@ -85,8 +85,15 @@ export function rateWork(workId: string, stars: number): Promise<{ stars: number
   });
 }
 
-export function followAuthor(authorId: string): Promise<{ following: true }> {
-  return apiRequest<{ following: true }>(`/api/v1/authors/${encodeURIComponent(authorId)}/follow`, { method: "POST" });
+export function getMyFollowedAuthors(): Promise<{ authorIds: string[] }> {
+  return apiRequest<{ authorIds: string[] }>("/api/v1/account/follows");
+}
+
+export function setAuthorFollow(authorId: string, following: boolean): Promise<{ authorId: string; following: boolean }> {
+  return apiRequest<{ authorId: string; following: boolean }>(`/api/v1/authors/${encodeURIComponent(authorId)}/follow`, {
+    method: "POST",
+    body: JSON.stringify({ following }),
+  });
 }
 
 export function reportComment(commentId: string, reason: string): Promise<{ reportId: string }> {
