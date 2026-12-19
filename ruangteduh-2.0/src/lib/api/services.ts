@@ -1,5 +1,5 @@
 import { apiRequest } from "./client";
-import type { Pagination, PublicWorkDetail, PublicWorkSummary } from "./contracts";
+import type { Pagination, PublicAuthorProfile, PublicWorkDetail, PublicWorkSummary } from "./contracts";
 
 export interface SearchWorksResult {
   items: PublicWorkSummary[];
@@ -267,4 +267,10 @@ export function submitMyDraft(id: string): Promise<{ id: string; status: "pendin
     method: "POST",
     body: JSON.stringify({ id }),
   });
+}
+
+/** Read a public author profile and only their published public works. */
+export function getPublicAuthor(authorId: string): Promise<PublicAuthorProfile> {
+  if (!authorId.trim() || authorId.length > 128) throw new Error("ID profil penulis tidak valid.");
+  return apiRequest<PublicAuthorProfile>(`/api/v1/public/authors/${encodeURIComponent(authorId)}`);
 }
