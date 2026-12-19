@@ -49,7 +49,7 @@ export function getMyProfile(): Promise<MemberProfileDto> {
   return apiRequest<MemberProfileDto>("/api/v1/account/profile");
 }
 
-export function updateMyProfile(input: { penName: string; bio: string }): Promise<MemberProfileDto> {
+export function updateMyProfile(input: { penName: string; bio: string; avatarData?: string }): Promise<MemberProfileDto> {
   return apiRequest<MemberProfileDto>("/api/v1/account/profile", {
     method: "POST",
     body: JSON.stringify(input),
