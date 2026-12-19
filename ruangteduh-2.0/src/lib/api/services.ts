@@ -21,6 +21,7 @@ export interface MemberProfileDto {
   penName: string;
   bio: string;
   avatarUrl: string | null;
+  coverUrl: string | null;
   role: "member" | "owner";
 }
 
@@ -49,7 +50,7 @@ export function getMyProfile(): Promise<MemberProfileDto> {
   return apiRequest<MemberProfileDto>("/api/v1/account/profile");
 }
 
-export function updateMyProfile(input: { penName: string; bio: string; avatarData?: string }): Promise<MemberProfileDto> {
+export function updateMyProfile(input: { penName: string; bio: string; avatarData?: string; coverData?: string }): Promise<MemberProfileDto> {
   return apiRequest<MemberProfileDto>("/api/v1/account/profile", {
     method: "POST",
     body: JSON.stringify(input),
