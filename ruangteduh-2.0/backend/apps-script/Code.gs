@@ -1358,7 +1358,6 @@ function handleSubmitDraft_(body, requestId) {
       if (String(values[i][index.status] || "").toLowerCase() !== "draft") return authError_("DRAFT_LOCKED", "Tulisan ini sudah diajukan atau sedang ditinjau.", requestId);
       var title = String(values[i][index.title] || "").trim();
       var content = String(values[i][index.content] || "").trim();
-      if (title.length < 3 || content.length < 30) return authError_("VALIDATION_ERROR", "Judul minimal 3 karakter dan isi minimal 30 karakter.", requestId);
       var now = new Date();
       sheet.getRange(i + 1, index.visibility + 1).setValue("private");
       sheet.getRange(i + 1, index.status + 1).setValue("pending_review");
