@@ -417,3 +417,17 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
 
 .audio-mix-toggle { display:flex; align-items:center; gap:9px; margin:4px 0 16px; color:#77736d; font-size:10px; cursor:pointer; }
 .audio-mix-toggle input { width:15px; height:15px; accent-color:#a87556; }
+
+
+/* Development author profile photo */
+.profile-avatar-editor { display:flex; align-items:center; gap:15px; padding:12px; border:1px solid rgba(38,54,74,.12); border-radius:13px; background:rgba(255,253,248,.72); }
+.profile-avatar-preview, .profile-summary-avatar { width:88px; height:88px; flex:0 0 88px; border-radius:50%; object-fit:cover; border:2px solid rgba(183,138,104,.35); background:#eee5d8; }
+.profile-avatar-fallback { display:grid; place-items:center; width:88px; height:88px; flex:0 0 88px; border-radius:50%; background:#e8ddce; color:#76604d; font:32px Georgia,serif; }
+.profile-avatar-actions { display:grid; min-width:0; gap:7px; }
+.profile-avatar-actions input[type=file] { width:100%; max-width:290px; padding:7px; font-size:10px; }
+.profile-avatar-actions .auth-caption { margin:0; }
+.profile-summary-identity { display:flex; align-items:center; gap:15px; min-width:0; }
+.profile-summary-identity > div { min-width:0; }
+.profile-summary-avatar { width:72px; height:72px; flex-basis:72px; }
+.profile-summary-identity .profile-avatar-fallback { width:72px; height:72px; flex-basis:72px; font-size:26px; }
+@media(max-width:560px) { .profile-avatar-editor { align-items:flex-start; flex-direction:column; } .profile-avatar-actions { width:100%; } .profile-summary-identity { align-items:flex-start; } }
