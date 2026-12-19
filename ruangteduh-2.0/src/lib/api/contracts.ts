@@ -23,6 +23,9 @@ export interface PublicWorkSummary {
   category: string;
   mood: string;
   authorPenName: string;
+  authorId: string;
+  authorBio: string;
+  authorAvatarUrl: string;
   publishedAt: string;
 }
 
@@ -44,4 +47,20 @@ export interface PublicWorkChapter {
 export interface PublicWorkDetail extends PublicWorkSummary {
   content: string;
   chapters: PublicWorkChapter[];
+}
+
+export interface PublicAuthorProfile {
+  id: string;
+  penName: string;
+  bio: string;
+  avatarUrl: string;
+  publishedWorksCount: number;
+  works: Array<{
+    id: string;
+    title: string;
+    summary: string;
+    category: string;
+    mood: string;
+    publishedAt: string;
+  }>;
 }
