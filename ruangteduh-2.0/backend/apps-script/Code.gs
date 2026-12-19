@@ -736,9 +736,19 @@ function handleSaveMyProfile_(body, requestId) {
   if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali.", requestId);
   var penName = String(body.penName || "").trim();
   var bio = String(body.bio || "").trim();
+  var avatarData = String(body.avatarData || "").trim();
   if (penName.length < 2 || penName.length > 40) return authError_("VALIDATION_ERROR", "Nama pena harus terdiri dari 2–40 karakter.", requestId);
   if (bio.length > 240) return authError_("VALIDATION_ERROR", "Bio maksimal 240 karakter.", requestId);
+  if (avatarData && avatarData.length > 1100000) return authError_("VALIDATION_ERROR", "Ukuran foto terlalu besar. Maksimal 2 MB sebelum kompresi.", requestId);
   var ss = context.spreadsheet;
+  var uploadedAvatarUrl = "";
+  if (avatarData) {
+    try {
+      uploadedAvatarUrl = saveDevelopmentAvatar_(avatarData, context.userId);
+    } catch (avatarError) {
+      return authError_("AVATAR_UPLOAD_FAILED", String(avatarError && avatarError.message ? avatarError.message : "Foto profil gagal diunggah."), requestId);
+    }
+  }
   var sheet = ss.getSheetByName("AUTHOR_PROFILES");
   if (!sheet) return authError_("PROFILE_STORAGE_UNAVAILABLE", "Tab profil penulis belum tersedia di Spreadsheet Development.", requestId);
   var values = sheet.getDataRange().getValues();
@@ -751,11 +761,12 @@ function handleSaveMyProfile_(body, requestId) {
   if (rowNumber) {
     sheet.getRange(rowNumber, ix.pen_name + 1).setValue(penName);
     sheet.getRange(rowNumber, ix.bio + 1).setValue(bio);
+    if (uploadedAvatarUrl) sheet.getRange(rowNumber, ix.avatar_url + 1).setValue(uploadedAvatarUrl);
     sheet.getRange(rowNumber, ix.updated_at + 1).setValue(now);
   } else {
     var row = new Array(values[0].length).fill("");
     row[ix.id] = Utilities.getUuid(); row[ix.user_id] = context.userId;
-    row[ix.pen_name] = penName; row[ix.avatar_url] = ""; row[ix.bio] = bio;
+    row[ix.pen_name] = penName; row[ix.avatar_url] = uploadedAvatarUrl; row[ix.bio] = bio;
     row[ix.visibility] = "public"; row[ix.created_at] = now; row[ix.updated_at] = now;
     sheet.appendRow(row);
   }
@@ -773,6 +784,32 @@ function handleSaveMyProfile_(body, requestId) {
     id: context.userId, email: context.email, penName: saved.penName,
     bio: saved.bio, avatarUrl: saved.avatarUrl, role: context.role
   }, requestId: requestId });
+}
+
+/** Save a compressed profile image to a dedicated Development-only Drive folder. */
+function saveDevelopmentAvatar_(dataUrl, userId) {
+  var match = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) throw new Error("Format foto tidak valid.");
+  var mimeType = match[1];
+  var encoded = match[2];
+  if (encoded.length > 1100000) throw new Error("Foto terlalu besar setelah diperkecil.");
+  var bytes = Utilities.base64Decode(encoded);
+  if (bytes.length > 850000) throw new Error("Ukuran foto hasil kompresi melebihi batas.");
+  var props = PropertiesService.getScriptProperties();
+  var folderId = props.getProperty("RT2_DEV_AVATAR_FOLDER_ID");
+  var folder;
+  if (folderId) {
+    try { folder = DriveApp.getFolderById(folderId); folder.getName(); } catch (e) { folder = null; }
+  }
+  if (!folder) {
+    folder = DriveApp.createFolder("RUANGTEDUH 2.0 DEV - FOTO PROFIL");
+    props.setProperty("RT2_DEV_AVATAR_FOLDER_ID", folder.getId());
+  }
+  var extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
+  var blob = Utilities.newBlob(bytes, mimeType, "avatar-" + userId + "-" + new Date().getTime() + "." + extension);
+  var file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return "https://drive.google.com/thumbnail?id=" + encodeURIComponent(file.getId()) + "&sz=w640";
 }
 
 function handleAccountMe_(params, requestId) {
