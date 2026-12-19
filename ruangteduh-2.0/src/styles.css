@@ -557,3 +557,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
 @media(max-width:560px) {
   .public-author-actions { align-items:flex-start; flex-direction:column; gap:8px; margin-bottom:20px; }
 }
+
+/* Author-owned profile cover — Development only */
+.profile-cover-editor { display:flex; min-height:150px; flex-direction:column; justify-content:space-between; gap:14px; padding:18px 20px; border:1px solid rgba(190,160,116,.45); border-radius:14px; background-color:#26394a; background-position:center; background-size:cover; color:#fffaf0; }
+.profile-cover-editor span { color:#e2c99e; font-size:9px; letter-spacing:.18em; }
+.profile-cover-editor strong { max-width:420px; font:400 clamp(20px,3vw,29px)/1.15 Georgia,serif; }
+@media(max-width:560px) { .profile-cover-editor { min-height:125px; padding:14px; } }
