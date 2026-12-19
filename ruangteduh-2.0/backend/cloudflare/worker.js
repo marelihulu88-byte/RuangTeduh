@@ -234,10 +234,15 @@ export default {
         "/api/v1/account/notifications/read": "mark_notification_read",
         "/api/v1/account/profile": "save_profile"
       };
-      const action = routeActions[incoming.pathname] || "";
+      const followMatch = incoming.pathname.match(/^\/api\/v1\/authors\/([^/]+)\/follow$/);
+      const action = routeActions[incoming.pathname] || (followMatch ? "set_author_follow" : "");
+      if (followMatch) {
+        try { body.authorId = decodeURIComponent(followMatch[1]); } catch { return jsonResponse(failure("VALIDATION_ERROR", "ID penulis tidak valid.", requestId), 400, origin, allowedOrigin); }
+        body.following = body.following !== false;
+      }
       if (!action) return jsonResponse(failure("NOT_FOUND", "Rute API Development tidak ditemukan.", requestId), 404, origin, allowedOrigin);
       if (action === "register") body.verificationOrigin = allowedOrigin;
-      if (["logout", "save_draft", "delete_draft", "submit_draft", "decide_moderation", "mark_notification_read", "save_profile"].includes(action)) body.sessionToken = readSessionCookie(request);
+      if (["logout", "save_draft", "delete_draft", "submit_draft", "decide_moderation", "mark_notification_read", "save_profile", "set_author_follow"].includes(action)) body.sessionToken = readSessionCookie(request);
       const payload = await callAppsScriptPost(env.APPS_SCRIPT_DEV_URL, action, body, requestId);
       if (!payload.ok) return authJsonResponse(payload, payload.error.code === "RATE_LIMITED" ? 429 : 400, origin, allowedOrigin);
       const headers = {};
@@ -262,6 +267,11 @@ export default {
       params.set("sessionToken", token);
     } else if (incoming.pathname === "/api/v1/studio/drafts") {
       action = "my_drafts";
+      const token = readSessionCookie(request);
+      if (!token) return authJsonResponse(failure("UNAUTHENTICATED", "Silakan masuk terlebih dahulu.", requestId), 401, origin, allowedOrigin);
+      params.set("sessionToken", token);
+    } else if (incoming.pathname === "/api/v1/account/follows") {
+      action = "my_follows";
       const token = readSessionCookie(request);
       if (!token) return authJsonResponse(failure("UNAUTHENTICATED", "Silakan masuk terlebih dahulu.", requestId), 401, origin, allowedOrigin);
       params.set("sessionToken", token);
