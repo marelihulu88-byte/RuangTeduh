@@ -1366,6 +1366,74 @@ function handleOwnerModerationQueue_(params, requestId) {
   }
 }
 
+/** Notify each follower once when an author publishes a newly approved work. */
+function notifyAuthorFollowersOfPublication_(spreadsheet, authorUserId, postId, postTitle, now) {
+  var follows = spreadsheet.getSheetByName("FOLLOWS");
+  var notifications = spreadsheet.getSheetByName("NOTIFICATIONS");
+  if (!follows || !notifications || follows.getLastRow() < 2) return 0;
+
+  var followValues = follows.getDataRange().getValues();
+  var followIndex = headerMap_(followValues[0].map(String));
+  var followerIds = {};
+  for (var i = 1; i < followValues.length; i++) {
+    if (String(followValues[i][followIndex.followed_user_id] || "") !== authorUserId) continue;
+    var followerId = String(followValues[i][followIndex.follower_user_id] || "");
+    if (followerId && followerId !== authorUserId) followerIds[followerId] = true;
+  }
+  var recipients = Object.keys(followerIds);
+  if (!recipients.length) return 0;
+
+  var authorName = "Penulis yang kamu ikuti";
+  var profiles = spreadsheet.getSheetByName("AUTHOR_PROFILES");
+  if (profiles && profiles.getLastRow() > 1) {
+    var profileValues = profiles.getDataRange().getValues();
+    var profileIndex = headerMap_(profileValues[0].map(String));
+    for (var p = 1; p < profileValues.length; p++) {
+      if (String(profileValues[p][profileIndex.user_id] || "") === authorUserId &&
+          String(profileValues[p][profileIndex.visibility] || "").toLowerCase() === "public") {
+        authorName = String(profileValues[p][profileIndex.pen_name] || authorName);
+        break;
+      }
+    }
+  }
+
+  var notificationValues = notifications.getDataRange().getValues();
+  var notificationIndex = headerMap_(notificationValues[0].map(String));
+  var alreadySent = {};
+  for (var n = 1; n < notificationValues.length; n++) {
+    if (String(notificationValues[n][notificationIndex.type] || "") !== "publication") continue;
+    var existingUser = String(notificationValues[n][notificationIndex.user_id] || "");
+    if (!followerIds[existingUser]) continue;
+    var existingPayload = {};
+    try { existingPayload = JSON.parse(String(notificationValues[n][notificationIndex.payload_json] || "{}")); } catch (_) {}
+    if (String(existingPayload.event || "") === "followed_author_publication" &&
+        String(existingPayload.postId || "") === postId) alreadySent[existingUser] = true;
+  }
+
+  var rows = [];
+  recipients.forEach(function(followerId) {
+    if (alreadySent[followerId]) return;
+    rows.push([
+      Utilities.getUuid(),
+      followerId,
+      "publication",
+      JSON.stringify({
+        event: "followed_author_publication",
+        postId: postId,
+        title: "Penulis yang kamu ikuti menerbitkan karya baru",
+        message: authorName + ' menerbitkan karya baru: “' + postTitle + '”. Yuk, baca di RuangTeduh.',
+        authorName: authorName
+      }),
+      "",
+      now
+    ]);
+  });
+  if (rows.length) {
+    notifications.getRange(notifications.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+  }
+  return rows.length;
+}
+
 /** Owner-only decision; every decision is written to POSTS and POST_MODERATION. */
 function handleOwnerModerationDecision_(body, requestId) {
   var lock = LockService.getScriptLock();
@@ -1419,6 +1487,9 @@ function handleOwnerModerationDecision_(body, requestId) {
         Utilities.getUuid(), authorId, decision === "approve" ? "publication_approved" : "publication_update",
         JSON.stringify({ postId: id, title: title, message: message, note: note }), "", now
       ]);
+    }
+    if (decision === "approve" && authorId) {
+      notifyAuthorFollowersOfPublication_(context.spreadsheet, authorId, id, title, now);
     }
     return jsonResponse_({ ok: true, data: { id: id, decision: decision, status: nextStatus, visibility: nextVisibility, decidedAt: now.toISOString() }, requestId: requestId });
   } catch (error) {
