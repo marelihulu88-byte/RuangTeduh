@@ -851,6 +851,9 @@ function handleSaveMyProfile_(body, requestId) {
     sheet.getRange(rowNumber, ix.pen_name + 1).setValue(penName);
     sheet.getRange(rowNumber, ix.bio + 1).setValue(bio);
     if (uploadedAvatarUrl) sheet.getRange(rowNumber, ix.avatar_url + 1).setValue(uploadedAvatarUrl);
+    // Saving the public-facing author profile opts it into the public author directory.
+    // Only public profile fields are exposed; account email and user_id remain private.
+    sheet.getRange(rowNumber, ix.visibility + 1).setValue("public");
     sheet.getRange(rowNumber, ix.updated_at + 1).setValue(now);
   } else {
     var row = new Array(values[0].length).fill("");
