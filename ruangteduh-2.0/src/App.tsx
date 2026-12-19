@@ -748,8 +748,8 @@ export default function App() {
         const authorMap = new Map<string, AuthorProfile>();
         const mappedWorks: Work[] = refreshed.items.map((item) => {
           const penName = item.authorPenName || "Penulis RuangTeduh";
-          const authorId = `remote-author-${encodeURIComponent(penName)}`;
-          if (!authorMap.has(authorId)) authorMap.set(authorId, { id: authorId, userId: "", penName, bio: "", avatarUrl: null });
+          const authorId = item.authorId || `remote-author-${encodeURIComponent(penName)}`;
+          if (!authorMap.has(authorId)) authorMap.set(authorId, { id: authorId, userId: "", penName, bio: item.authorBio || "", avatarUrl: item.authorAvatarUrl || null });
           return { id: item.id, authorId, title: item.title, summary: item.summary, category: item.category || "Cerita", mood: item.mood || "Golden Afternoon", visibility: "public", status: "published", publishedRevisionId: `remote-revision-${item.id}`, updatedAt: item.publishedAt };
         });
         setApiAuthors(Array.from(authorMap.values()));
