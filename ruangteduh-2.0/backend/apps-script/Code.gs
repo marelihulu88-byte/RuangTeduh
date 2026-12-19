@@ -159,6 +159,9 @@ function doGet(e) {
     if (action === "account_me") {
       return handleAccountMe_(params, requestId);
     }
+    if (action === "my_profile") {
+      return handleMyProfile_(params, requestId);
+    }
     if (action === "my_drafts") {
       return handleMyDrafts_(params, requestId);
     }
@@ -444,6 +447,7 @@ function doPost(e) {
     if (action === "submit_draft") return handleSubmitDraft_(body, requestId);
     if (action === "decide_moderation") return handleOwnerModerationDecision_(body, requestId);
     if (action === "mark_notification_read") return handleMarkNotificationRead_(body, requestId);
+    if (action === "save_profile") return handleSaveMyProfile_(body, requestId);
     if (action === "delete_draft") return handleDeleteDraft_(body, requestId);
     return jsonResponse_({
       ok: false,
@@ -671,10 +675,10 @@ function handleLogin_(body, requestId) {
       account: {
         id: String(userRow[ix.id]),
         email: email,
-        penName: String(userRow[ix.display_name] || ""),
+        penName: getAuthorProfileData_(ss, String(userRow[ix.id]), userRow[ix.display_name]).penName,
         role: String(userRow[ix.role] || "member").toLowerCase(),
-        bio: "",
-        avatarUrl: null
+        bio: getAuthorProfileData_(ss, String(userRow[ix.id]), userRow[ix.display_name]).bio,
+        avatarUrl: getAuthorProfileData_(ss, String(userRow[ix.id]), userRow[ix.display_name]).avatarUrl
       }
     },
     requestId: requestId
@@ -695,6 +699,80 @@ function handleLogout_(body, requestId) {
     }
   }
   return jsonResponse_({ ok: true, data: { loggedOut: true }, requestId: requestId });
+}
+
+
+/** Read the authenticated member's author profile from AUTHOR_PROFILES. */
+function getAuthorProfileData_(ss, userId, fallbackName) {
+  var sheet = ss.getSheetByName("AUTHOR_PROFILES");
+  var values = sheet ? sheet.getDataRange().getValues() : [];
+  if (values.length > 0) {
+    var ix = headerMap_(values[0].map(String));
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][ix.user_id] || "") === String(userId)) {
+        return {
+          penName: String(values[i][ix.pen_name] || fallbackName || ""),
+          bio: String(values[i][ix.bio] || ""),
+          avatarUrl: String(values[i][ix.avatar_url] || "") || null
+        };
+      }
+    }
+  }
+  return { penName: String(fallbackName || ""), bio: "", avatarUrl: null };
+}
+
+function handleMyProfile_(params, requestId) {
+  var context = getAuthenticatedUserContext_(params.sessionToken);
+  if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali.", requestId);
+  var profile = getAuthorProfileData_(context.spreadsheet, context.userId, context.penName);
+  return jsonResponse_({ ok: true, data: {
+    id: context.userId, email: context.email, penName: profile.penName,
+    bio: profile.bio, avatarUrl: profile.avatarUrl, role: context.role
+  }, requestId: requestId });
+}
+
+function handleSaveMyProfile_(body, requestId) {
+  var context = getAuthenticatedUserContext_(body.sessionToken);
+  if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali.", requestId);
+  var penName = String(body.penName || "").trim();
+  var bio = String(body.bio || "").trim();
+  if (penName.length < 2 || penName.length > 40) return authError_("VALIDATION_ERROR", "Nama pena harus terdiri dari 2–40 karakter.", requestId);
+  if (bio.length > 240) return authError_("VALIDATION_ERROR", "Bio maksimal 240 karakter.", requestId);
+  var ss = context.spreadsheet;
+  var sheet = ss.getSheetByName("AUTHOR_PROFILES");
+  if (!sheet) return authError_("PROFILE_STORAGE_UNAVAILABLE", "Tab profil penulis belum tersedia di Spreadsheet Development.", requestId);
+  var values = sheet.getDataRange().getValues();
+  var ix = headerMap_(values[0].map(String));
+  var rowNumber = 0;
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][ix.user_id] || "") === context.userId) { rowNumber = i + 1; break; }
+  }
+  var now = new Date();
+  if (rowNumber) {
+    sheet.getRange(rowNumber, ix.pen_name + 1).setValue(penName);
+    sheet.getRange(rowNumber, ix.bio + 1).setValue(bio);
+    sheet.getRange(rowNumber, ix.updated_at + 1).setValue(now);
+  } else {
+    var row = new Array(values[0].length).fill("");
+    row[ix.id] = Utilities.getUuid(); row[ix.user_id] = context.userId;
+    row[ix.pen_name] = penName; row[ix.avatar_url] = ""; row[ix.bio] = bio;
+    row[ix.visibility] = "public"; row[ix.created_at] = now; row[ix.updated_at] = now;
+    sheet.appendRow(row);
+  }
+  var users = ss.getSheetByName("USERS");
+  var userValues = users.getDataRange().getValues();
+  var userIx = headerMap_(userValues[0].map(String));
+  for (var j = 1; j < userValues.length; j++) {
+    if (String(userValues[j][userIx.id]) === context.userId) {
+      users.getRange(j + 1, userIx.display_name + 1).setValue(penName);
+      break;
+    }
+  }
+  var saved = getAuthorProfileData_(ss, context.userId, penName);
+  return jsonResponse_({ ok: true, data: {
+    id: context.userId, email: context.email, penName: saved.penName,
+    bio: saved.bio, avatarUrl: saved.avatarUrl, role: context.role
+  }, requestId: requestId });
 }
 
 function handleAccountMe_(params, requestId) {
@@ -723,10 +801,10 @@ function handleAccountMe_(params, requestId) {
         data: {
           id: userId,
           email: String(users[j][ix.email]),
-          penName: String(users[j][ix.display_name] || ""),
+          penName: getAuthorProfileData_(ss, userId, users[j][ix.display_name]).penName,
           role: String(users[j][ix.role] || "member").toLowerCase(),
-          bio: "",
-          avatarUrl: null
+          bio: getAuthorProfileData_(ss, userId, users[j][ix.display_name]).bio,
+          avatarUrl: getAuthorProfileData_(ss, userId, users[j][ix.display_name]).avatarUrl
         },
         requestId: requestId
       });
