@@ -866,6 +866,18 @@ export default function App() {
                   <div><p className="eyebrow">PENULIS RUANGTEDUH</p><h2>{publicAuthor.penName}</h2><p>{publicAuthor.bio || "Menulis dan berbagi cerita di RuangTeduh."}</p></div>
                 </div>
               </div>
+              <div className="public-author-actions">
+                <button
+                  type="button"
+                  className={followedAuthorIds.includes(publicAuthor.id) ? "public-author-follow is-following" : "public-author-follow"}
+                  aria-pressed={followedAuthorIds.includes(publicAuthor.id)}
+                  onClick={() => toggleFollow(publicAuthor.id)}
+                >
+                  <span aria-hidden="true">{followedAuthorIds.includes(publicAuthor.id) ? "✓" : "+"}</span>
+                  {followedAuthorIds.includes(publicAuthor.id) ? "Mengikuti penulis" : "Ikuti penulis"}
+                </button>
+                <span>{account ? "Preferensi mengikuti tersimpan di perangkat Development ini." : "Masuk untuk mengikuti penulis dan menyimpan preferensimu."}</span>
+              </div>
               <div className="public-author-stat-grid">
                 <article><span>KARYA TERBIT</span><strong>{publicAuthor.publishedWorksCount}</strong><small>Tulisan yang tersedia untuk dibaca</small></article>
                 <article><span>JENIS TULISAN</span><strong>{new Set(publicAuthor.works.map((work) => work.category).filter(Boolean)).size}</strong><small>Kategori karya yang dijelajahi</small></article>
