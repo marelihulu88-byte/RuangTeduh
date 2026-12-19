@@ -51,7 +51,7 @@ export function getMyProfile(): Promise<MemberProfileDto> {
 
 export function updateMyProfile(input: { penName: string; bio: string }): Promise<MemberProfileDto> {
   return apiRequest<MemberProfileDto>("/api/v1/account/profile", {
-    method: "PATCH",
+    method: "POST",
     body: JSON.stringify(input),
   });
 }
