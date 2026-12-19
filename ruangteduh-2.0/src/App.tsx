@@ -846,6 +846,25 @@ export default function App() {
         </section>
       )}
 
+      {(publicAuthorLoading || publicAuthorError || publicAuthor) && (
+        <section className="public-author-overlay" role="dialog" aria-modal="true" aria-label="Profil penulis">
+          <div className="public-author-panel">
+            <button type="button" className="auth-close public-author-close" aria-label="Tutup profil" onClick={() => { setPublicAuthor(null); setPublicAuthorError(""); }}>×</button>
+            {publicAuthorLoading && <p className="auth-caption">Memuat profil penulis…</p>}
+            {publicAuthorError && <p className="auth-caption" role="alert">{publicAuthorError}</p>}
+            {publicAuthor && <>
+              <div className="public-author-heading">
+                {publicAuthor.avatarUrl ? <img src={publicAuthor.avatarUrl} alt={`Foto ${publicAuthor.penName}`} /> : <span>{publicAuthor.penName.slice(0,1).toUpperCase()}</span>}
+                <div><p className="eyebrow">PROFIL PENULIS</p><h2>{publicAuthor.penName}</h2><p>{publicAuthor.bio || "Penulis RuangTeduh."}</p></div>
+              </div>
+              <div className="public-author-stats"><strong>{publicAuthor.publishedWorksCount}</strong><span>karya diterbitkan</span></div>
+              <h3 className="public-author-works-title">Karya yang diterbitkan</h3>
+              {publicAuthor.works.length ? <div className="public-author-works">{publicAuthor.works.map((work) => <article key={work.id}><p>{work.category} · {work.mood}</p><h4>{work.title}</h4><span>{work.summary}</span><button type="button" className="reader-link" onClick={() => { setPublicAuthor(null); openReader(work.id); }}>Baca karya →</button></article>)}</div> : <p className="auth-caption">Belum ada karya publik yang diterbitkan.</p>}
+            </>}
+          </div>
+        </section>
+      )}
+
       {profileOpen && account && (
         <section className="auth-panel profile-panel" aria-label="Pengaturan profil penulis">
           <div className="auth-heading">
