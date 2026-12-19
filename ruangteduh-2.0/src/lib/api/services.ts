@@ -81,7 +81,7 @@ export function getPublicCommunity(workId: string): Promise<{ comments: Communit
 }
 
 export function addWorkComment(workId: string, content: string, parentId?: string): Promise<{ commentId: string; createdAt: string }> {
-  return apiRequest<{ commentId: string }>(`/api/v1/works/${encodeURIComponent(workId)}/comments`, {
+  return apiRequest<{ commentId: string; createdAt: string }>(`/api/v1/works/${encodeURIComponent(workId)}/comments`, {
     method: "POST",
     body: JSON.stringify({ content, parentId }),
   });
@@ -171,11 +171,11 @@ export function getMoodArchive(page = 1): Promise<{ items: Array<{ date: string;
 }
 
 export function getAdminReports(): Promise<{ items: CommunityReportDto[] }> {
-  return apiRequest<{ items: Array<{ id: string; targetType: string; targetId: string; reason: string; status: string; createdAt: string }> }>("/api/v1/admin/reports");
+  return apiRequest<{ items: CommunityReportDto[] }>("/api/v1/admin/reports");
 }
 
 export function decideReport(reportId: string, decision: "hide" | "restore" | "dismiss" | "delete", note: string): Promise<{ status: string; decision: string }> {
-  return apiRequest<{ status: string }>(`/api/v1/admin/reports/${encodeURIComponent(reportId)}/decision`, {
+  return apiRequest<{ status: string; decision: string }>(`/api/v1/admin/reports/${encodeURIComponent(reportId)}/decision`, {
     method: "POST",
     body: JSON.stringify({ decision, note }),
   });
