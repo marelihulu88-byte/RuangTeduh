@@ -180,6 +180,8 @@ function doGet(e) {
     if (action === "my_follows") {
       return handleMyFollows_(params, requestId);
     }
+    if (action === "public_community") return handlePublicCommunity_(params, requestId);
+    if (action === "admin_reports") return handleAdminReports_(params, requestId);
 
     if (action !== "health") {
       return jsonResponse_({
@@ -543,6 +545,11 @@ function doPost(e) {
     if (action === "save_profile") return handleSaveMyProfile_(body, requestId);
     if (action === "set_author_follow") return handleSetAuthorFollow_(body, requestId);
     if (action === "delete_draft") return handleDeleteDraft_(body, requestId);
+    if (action === "add_comment") return handleAddComment_(body, requestId);
+    if (action === "delete_comment") return handleDeleteComment_(body, requestId);
+    if (action === "rate_work") return handleRateWork_(body, requestId);
+    if (action === "report_comment") return handleReportComment_(body, requestId);
+    if (action === "decide_report") return handleDecideReport_(body, requestId);
     return jsonResponse_({
       ok: false,
       error: { code: "NOT_FOUND", message: "Rute Development tidak ditemukan." },
@@ -1563,6 +1570,204 @@ function handleDeleteDraft_(body, requestId) {
   } finally {
     lock.releaseLock();
   }
+}
+
+
+/* ============================================================
+   COMMUNITY — SPREADSHEET-BACKED COMMENTS, RATINGS & REPORTS
+   All identity and ownership checks are performed server-side.
+   ============================================================ */
+
+function findPublishedPost_(ss, postId) {
+  var sheet = ss.getSheetByName("POSTS");
+  if (!sheet || sheet.getLastRow() < 2) return null;
+  var values = sheet.getDataRange().getValues();
+  var ix = headerMap_(values[0].map(String));
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][ix.id] || "") === postId &&
+        String(values[i][ix.status] || "").toLowerCase() === "published" &&
+        String(values[i][ix.visibility] || "").toLowerCase() === "public") {
+      return { row: values[i], index: ix };
+    }
+  }
+  return null;
+}
+
+function handlePublicCommunity_(params, requestId) {
+  try {
+    var ss = getDevelopmentSpreadsheet_();
+    var postId = String(params.postId || "").trim();
+    if (!postId || postId.length > 128) return authError_("VALIDATION_ERROR", "ID karya tidak valid.", requestId);
+    if (!findPublishedPost_(ss, postId)) return authError_("NOT_FOUND", "Karya publik tidak ditemukan.", requestId);
+    var commentsSheet = ss.getSheetByName("COMMENTS");
+    var values = commentsSheet.getDataRange().getValues();
+    var ix = headerMap_(values[0].map(String));
+    var users = ss.getSheetByName("USERS").getDataRange().getValues();
+    var ux = headerMap_(users[0].map(String));
+    var names = {};
+    for (var u = 1; u < users.length; u++) names[String(users[u][ux.id] || "")] = String(users[u][ux.display_name] || "Pembaca");
+    var comments = [];
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      if (String(row[ix.post_id] || "") !== postId || String(row[ix.status] || "visible").toLowerCase() !== "visible") continue;
+      var created = row[ix.created_at];
+      comments.push({
+        id: String(row[ix.id] || ""), workId: postId,
+        parentId: String(row[ix.parent_id] || "") || null,
+        authorId: String(row[ix.user_id] || ""),
+        authorName: names[String(row[ix.user_id] || "")] || "Pembaca",
+        content: String(row[ix.content] || ""),
+        createdAt: created instanceof Date ? created.toISOString() : String(created || "")
+      });
+    }
+    comments.sort(function(a,b) { return String(a.createdAt).localeCompare(String(b.createdAt)); });
+    var ratingsSheet = ss.getSheetByName("POST_RATINGS");
+    var ratingValues = ratingsSheet.getDataRange().getValues();
+    var rx = headerMap_(ratingValues[0].map(String));
+    var sum = 0, count = 0, myRating = null;
+    var viewer = getAuthenticatedUserContext_(params.sessionToken);
+    for (var r = 1; r < ratingValues.length; r++) {
+      if (String(ratingValues[r][rx.post_id] || "") !== postId) continue;
+      var stars = Number(ratingValues[r][rx.stars]);
+      if (stars >= 1 && stars <= 5) { sum += stars; count++; }
+      if (viewer && String(ratingValues[r][rx.user_id] || "") === viewer.userId) myRating = stars;
+    }
+    return jsonResponse_({ ok:true, data:{ comments:comments, rating:{ average:count ? Math.round((sum/count)*10)/10 : 0, count:count, myRating:myRating } }, requestId:requestId });
+  } catch (error) {
+    console.error("Public community read failed", {requestId:requestId,message:String(error && error.message ? error.message : error)});
+    return authError_("COMMUNITY_READ_FAILED","Percakapan dan rating belum dapat dimuat.",requestId);
+  }
+}
+
+function handleAddComment_(body, requestId) {
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var context = getAuthenticatedUserContext_(body.sessionToken);
+    if (!context) return authError_("UNAUTHENTICATED","Silakan masuk untuk berkomentar.",requestId);
+    var postId = String(body.workId || "").trim();
+    var parentId = String(body.parentId || "").trim();
+    var content = String(body.content || "").trim();
+    if (!postId || postId.length > 128 || content.length < 2 || content.length > 600) return authError_("VALIDATION_ERROR","Komentar harus 2–600 karakter.",requestId);
+    if (!findPublishedPost_(context.spreadsheet, postId)) return authError_("NOT_FOUND","Karya publik tidak ditemukan.",requestId);
+    var sheet = context.spreadsheet.getSheetByName("COMMENTS");
+    if (parentId) {
+      var rows = sheet.getDataRange().getValues(), ix = headerMap_(rows[0].map(String)), parentFound = false;
+      for (var i=1;i<rows.length;i++) if (String(rows[i][ix.id]||"")===parentId && String(rows[i][ix.post_id]||"")===postId && String(rows[i][ix.status]||"visible").toLowerCase()==="visible") { parentFound=true; break; }
+      if (!parentFound) return authError_("PARENT_NOT_FOUND","Komentar yang dibalas tidak ditemukan.",requestId);
+    }
+    var id = Utilities.getUuid(), now = new Date();
+    sheet.appendRow([id,postId,context.userId,parentId,content,"visible",now,now]);
+    if (parentId) {
+      var vals = sheet.getDataRange().getValues(), idx = headerMap_(vals[0].map(String)), parentUser = "";
+      for (var p=1;p<vals.length;p++) if (String(vals[p][idx.id]||"")===parentId) { parentUser=String(vals[p][idx.user_id]||""); break; }
+      if (parentUser && parentUser !== context.userId) context.spreadsheet.getSheetByName("NOTIFICATIONS").appendRow([
+        Utilities.getUuid(),parentUser,"reply",JSON.stringify({title:"Ada balasan untuk komentarmu",message:context.penName+" membalas komentarmu."}),"",now
+      ]);
+    }
+    return jsonResponse_({ok:true,data:{commentId:id,createdAt:now.toISOString()},requestId:requestId});
+  } catch(error) {
+    console.error("Add comment failed",{requestId:requestId,message:String(error && error.message ? error.message : error)});
+    return authError_("COMMENT_SAVE_FAILED","Komentar belum berhasil disimpan.",requestId);
+  } finally { lock.releaseLock(); }
+}
+
+function handleDeleteComment_(body, requestId) {
+  var lock=LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var context=getAuthenticatedUserContext_(body.sessionToken);
+    if(!context) return authError_("UNAUTHENTICATED","Silakan masuk kembali.",requestId);
+    var id=String(body.commentId||"").trim(), sheet=context.spreadsheet.getSheetByName("COMMENTS");
+    var values=sheet.getDataRange().getValues(), ix=headerMap_(values[0].map(String)), rowNumber=-1;
+    for(var i=1;i<values.length;i++) if(String(values[i][ix.id]||"")===id && String(values[i][ix.user_id]||"")===context.userId){rowNumber=i+1;break;}
+    if(rowNumber<0) return authError_("NOT_FOUND","Komentar tidak ditemukan atau bukan milikmu.",requestId);
+    sheet.getRange(rowNumber,ix.status+1).setValue("deleted");
+    return jsonResponse_({ok:true,data:{deleted:true,commentId:id},requestId:requestId});
+  } catch(error){return authError_("COMMENT_DELETE_FAILED","Komentar belum berhasil dihapus.",requestId);}
+  finally{lock.releaseLock();}
+}
+
+function handleRateWork_(body, requestId) {
+  var lock=LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var context=getAuthenticatedUserContext_(body.sessionToken);
+    if(!context) return authError_("UNAUTHENTICATED","Silakan masuk untuk memberi rating.",requestId);
+    var postId=String(body.workId||"").trim(), stars=Number(body.stars);
+    if(!postId || postId.length>128 || !Number.isInteger(stars) || stars<1 || stars>5) return authError_("VALIDATION_ERROR","Rating harus 1 sampai 5 bintang.",requestId);
+    if(!findPublishedPost_(context.spreadsheet,postId)) return authError_("NOT_FOUND","Karya publik tidak ditemukan.",requestId);
+    var sheet=context.spreadsheet.getSheetByName("POST_RATINGS"), values=sheet.getDataRange().getValues(), ix=headerMap_(values[0].map(String)), now=new Date(), found=-1;
+    for(var i=1;i<values.length;i++) if(String(values[i][ix.post_id]||"")===postId && String(values[i][ix.user_id]||"")===context.userId){found=i+1;break;}
+    if(found>0){sheet.getRange(found,ix.stars+1).setValue(stars);sheet.getRange(found,ix.updated_at+1).setValue(now);}
+    else sheet.appendRow([Utilities.getUuid(),postId,context.userId,stars,now]);
+    return jsonResponse_({ok:true,data:{stars:stars,updatedAt:now.toISOString()},requestId:requestId});
+  } catch(error){return authError_("RATING_SAVE_FAILED","Rating belum berhasil disimpan.",requestId);}
+  finally{lock.releaseLock();}
+}
+
+function handleReportComment_(body, requestId) {
+  var lock=LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var context=getAuthenticatedUserContext_(body.sessionToken);
+    if(!context) return authError_("UNAUTHENTICATED","Silakan masuk untuk melaporkan komentar.",requestId);
+    var commentId=String(body.commentId||"").trim(), reason=String(body.reason||"Perlu ditinjau moderator").trim();
+    if(!commentId || commentId.length>128 || reason.length<3 || reason.length>300) return authError_("VALIDATION_ERROR","Alasan laporan tidak valid.",requestId);
+    var comments=context.spreadsheet.getSheetByName("COMMENTS"), rows=comments.getDataRange().getValues(), ix=headerMap_(rows[0].map(String)), target=null;
+    for(var i=1;i<rows.length;i++) if(String(rows[i][ix.id]||"")===commentId && String(rows[i][ix.status]||"visible").toLowerCase()==="visible"){target=rows[i];break;}
+    if(!target) return authError_("NOT_FOUND","Komentar tidak ditemukan.",requestId);
+    if(String(target[ix.user_id]||"")===context.userId) return authError_("SELF_REPORT","Kamu tidak dapat melaporkan komentarmu sendiri.",requestId);
+    var reports=context.spreadsheet.getSheetByName("REPORTS"), rv=reports.getDataRange().getValues(), rx=headerMap_(rv[0].map(String));
+    for(var r=1;r<rv.length;r++) if(String(rv[r][rx.reporter_id]||"")===context.userId && String(rv[r][rx.target_type]||"")==="comment" && String(rv[r][rx.target_id]||"")===commentId && String(rv[r][rx.status]||"")==="open") return authError_("DUPLICATE_REPORT","Komentar ini sudah pernah kamu laporkan.",requestId);
+    var id=Utilities.getUuid(), now=new Date();
+    reports.appendRow([id,context.userId,"comment",commentId,reason,"open","","",now]);
+    return jsonResponse_({ok:true,data:{reportId:id,createdAt:now.toISOString()},requestId:requestId});
+  } catch(error){return authError_("REPORT_SAVE_FAILED","Laporan belum berhasil disimpan.",requestId);}
+  finally{lock.releaseLock();}
+}
+
+function handleAdminReports_(params, requestId) {
+  try {
+    var context=getAuthenticatedUserContext_(params.sessionToken);
+    if(!context) return authError_("UNAUTHENTICATED","Silakan masuk kembali.",requestId);
+    if(context.role!=="owner") return authError_("FORBIDDEN","Hanya Owner yang dapat melihat laporan.",requestId);
+    var ss=context.spreadsheet, reports=ss.getSheetByName("REPORTS").getDataRange().getValues(), ri=headerMap_(reports[0].map(String));
+    var comments=ss.getSheetByName("COMMENTS").getDataRange().getValues(), ci=headerMap_(comments[0].map(String));
+    var users=ss.getSheetByName("USERS").getDataRange().getValues(), ui=headerMap_(users[0].map(String)), names={};
+    for(var u=1;u<users.length;u++) names[String(users[u][ui.id]||"")]=String(users[u][ui.display_name]||"Pembaca");
+    var items=[];
+    for(var i=1;i<reports.length;i++){
+      if(String(reports[i][ri.status]||"")!=="open" || String(reports[i][ri.target_type]||"")!=="comment") continue;
+      var targetId=String(reports[i][ri.target_id]||""), comment=null;
+      for(var j=1;j<comments.length;j++) if(String(comments[j][ci.id]||"")===targetId){comment=comments[j];break;}
+      items.push({id:String(reports[i][ri.id]||""),targetType:"comment",targetId:targetId,reason:String(reports[i][ri.reason]||""),status:"open",createdAt:reports[i][ri.created_at] instanceof Date?reports[i][ri.created_at].toISOString():String(reports[i][ri.created_at]||""),comment:comment?{id:targetId,authorName:names[String(comment[ci.user_id]||"")]||"Pembaca",content:String(comment[ci.content]||""),status:String(comment[ci.status]||"visible")} : null});
+    }
+    return jsonResponse_({ok:true,data:{items:items},requestId:requestId});
+  }catch(error){return authError_("REPORTS_READ_FAILED","Laporan belum dapat dimuat.",requestId);}
+}
+
+function handleDecideReport_(body, requestId) {
+  var lock=LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var context=getAuthenticatedUserContext_(body.sessionToken);
+    if(!context) return authError_("UNAUTHENTICATED","Silakan masuk kembali.",requestId);
+    if(context.role!=="owner") return authError_("FORBIDDEN","Hanya Owner yang dapat memoderasi laporan.",requestId);
+    var id=String(body.reportId||"").trim(), decision=String(body.decision||"").trim();
+    if(!id || ["hide","restore","dismiss","delete"].indexOf(decision)<0) return authError_("VALIDATION_ERROR","Keputusan moderasi tidak valid.",requestId);
+    var ss=context.spreadsheet, reports=ss.getSheetByName("REPORTS"), values=reports.getDataRange().getValues(), ix=headerMap_(values[0].map(String)), row=-1, targetId="", targetType="";
+    for(var i=1;i<values.length;i++) if(String(values[i][ix.id]||"")===id){row=i+1;targetId=String(values[i][ix.target_id]||"");targetType=String(values[i][ix.target_type]||"");break;}
+    if(row<0) return authError_("NOT_FOUND","Laporan tidak ditemukan.",requestId);
+    if(targetType!=="comment") return authError_("UNSUPPORTED_TARGET","Jenis laporan belum didukung.",requestId);
+    var comments=ss.getSheetByName("COMMENTS"), cv=comments.getDataRange().getValues(), ci=headerMap_(cv[0].map(String)), commentRow=-1;
+    for(var c=1;c<cv.length;c++) if(String(cv[c][ci.id]||"")===targetId){commentRow=c+1;break;}
+    if(decision==="hide" || decision==="delete"){
+      if(commentRow>0) comments.getRange(commentRow,ci.status+1).setValue(decision==="hide"?"hidden":"deleted");
+    } else if(decision==="restore"){
+      if(commentRow>0) comments.getRange(commentRow,ci.status+1).setValue("visible");
+    }
+    reports.getRange(row,ix.status+1).setValue("resolved");
+    reports.getRange(row,ix.reviewed_by+1).setValue(context.userId);
+    reports.getRange(row,ix.reviewed_at+1).setValue(new Date());
+    return jsonResponse_({ok:true,data:{status:"resolved",decision:decision},requestId:requestId});
+  }catch(error){return authError_("REPORT_DECISION_FAILED","Keputusan moderasi belum berhasil disimpan.",requestId);}
+  finally{lock.releaseLock();}
 }
 
 function normalizeEmail_(value) {
