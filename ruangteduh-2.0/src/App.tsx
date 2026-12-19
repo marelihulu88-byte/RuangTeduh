@@ -128,6 +128,7 @@ export default function App() {
   const [body, setBody] = useState("");
   const [saveMessage, setSaveMessage] = useState("Draf akun tersimpan di Spreadsheet Development");
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
   const [account, setAccount] = useState<DevelopmentAccount | null>(null);
   const [submissions, setSubmissions] = useState<LocalSubmission[]>(readLocalSubmissions);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -399,35 +400,6 @@ export default function App() {
     return () => { active = false; };
   }, [account?.id]);
 
-  // Save writer drafts to the authenticated Development account, not browser storage.
-  useEffect(() => {
-    if (!account || (!title.trim() && !body.trim())) return;
-    let active = true;
-    const timer = window.setTimeout(async () => {
-      setSaveMessage("Menyimpan draf ke Spreadsheet Development…");
-      try {
-        const result = await saveMyDraft({
-          ...(activeDraftId ? { id: activeDraftId } : {}),
-          title: title.trim(),
-          category,
-          mood,
-          content: body,
-        }, false);
-        if (!active) return;
-        const saved = result.draft;
-        setActiveDraftId(saved.id);
-        setDrafts((current) => [saved, ...current.filter((draft) => draft.id !== saved.id)]);
-        setSaveMessage("Draf berhasil disimpan ke Spreadsheet Development");
-      } catch (error) {
-        if (active) setSaveMessage(error instanceof Error ? error.message : "Draf belum berhasil disimpan. Coba lagi.");
-      }
-    }, 900);
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [account?.id, activeDraftId, title, category, mood, body]);
-
   useEffect(() => {
     if (!import.meta.env.DEV) return;
     try { window.localStorage.setItem(SUBMISSION_KEY, JSON.stringify(submissions)); } catch { /* local preview only */ }
@@ -492,26 +464,6 @@ export default function App() {
     window.addEventListener("keydown", handleReaderKeys);
     return () => window.removeEventListener("keydown", handleReaderKeys);
   }, [readingWorkId, readingPage, readerPages.length]);
-
-  useEffect(() => {
-    if (!account || (!title.trim() && !body.trim())) return;
-    const timeout = window.setTimeout(() => {
-      setSaveMessage("Menyimpan draf ke Spreadsheet…");
-      saveMyDraft({ id: activeDraftId ?? undefined, title, category, mood, content: body }, false)
-        .then(({ draft }) => {
-          setActiveDraftId(draft.id);
-          setDrafts((current) => {
-            const exists = current.some((item) => item.id === draft.id);
-            return exists
-              ? current.map((item) => item.id === draft.id ? draft : item)
-              : [draft, ...current];
-          });
-          setSaveMessage("Tersimpan di Spreadsheet Development");
-        })
-        .catch(() => setSaveMessage("Draf belum tersimpan. Periksa koneksi lalu coba lagi."));
-    }, 900);
-    return () => window.clearTimeout(timeout);
-  }, [account?.id, title, category, mood, body, activeDraftId]);
 
   const toggleReaderFullscreen = async () => {
     try {
@@ -799,6 +751,38 @@ export default function App() {
       setProfileOpen(false);
     } catch (error) {
       setProfileMessage(error instanceof Error ? error.message : "Profil belum berhasil disimpan. Coba lagi.");
+    }
+  };
+
+  const saveCurrentDraft = async () => {
+    if (!account) {
+      setSaveMessage("Masuk terlebih dahulu untuk menyimpan draf ke akunmu.");
+      setAuthOpen(true);
+      setAuthMode("login");
+      return;
+    }
+    if (!title.trim() && !body.trim()) {
+      setSaveMessage("Isi judul atau tulisan terlebih dahulu sebelum menyimpan.");
+      return;
+    }
+    setSavingDraft(true);
+    setSaveMessage("Menyimpan draf…");
+    try {
+      const result = await saveMyDraft({
+        ...(activeDraftId ? { id: activeDraftId } : {}),
+        title: title.trim(),
+        category,
+        mood,
+        content: body.trim(),
+      }, false);
+      const saved = result.draft;
+      setActiveDraftId(saved.id);
+      setDrafts((current) => [saved, ...current.filter((draft) => draft.id !== saved.id)]);
+      setSaveMessage("Draf berhasil disimpan. Kamu bisa membukanya kembali dari Draf saya.");
+    } catch (error) {
+      setSaveMessage(error instanceof Error ? error.message : "Draf belum berhasil disimpan. Silakan coba lagi.");
+    } finally {
+      setSavingDraft(false);
     }
   };
 
@@ -1409,12 +1393,13 @@ export default function App() {
               <span>Draf belum dikirim untuk moderasi</span>
             </div>
             <div className="editor-actions">
+              <button type="button" className="primary-button" onClick={() => void saveCurrentDraft()} disabled={savingDraft || !account}>{savingDraft ? "Menyimpan…" : "Simpan Draf"}</button>
               <button type="button" className="primary-button" onClick={submitCurrentWork}>Kirim untuk ditinjau</button>
-              <span>Setelah dikirim, karya menunggu persetujuan sebelum dipublikasikan.</span>
+              <span>Simpan draf terlebih dahulu. Karya hanya dikirim ke Admin setelah kamu memilih “Kirim untuk ditinjau”.</span>
             </div>
           </div>
         </div>
-        <p className="studio-disclaimer">Draf akun disimpan otomatis ke Spreadsheet Development setelah kamu berhenti mengetik sejenak. Kamu dapat membukanya kembali setelah login. Pengiriman untuk moderasi akan diaktifkan pada tahap berikutnya.</p>
+        <p className="studio-disclaimer">Draf hanya masuk ke daftar setelah kamu menekan “Simpan Draf” dan penyimpanan berhasil. Kamu dapat membukanya kembali setelah login.</p>
       </section>
 
       {account && (
