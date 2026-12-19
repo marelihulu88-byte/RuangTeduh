@@ -772,7 +772,8 @@ function handleLogin_(body, requestId) {
         penName: getAuthorProfileData_(ss, String(userRow[ix.id]), userRow[ix.display_name]).penName,
         role: String(userRow[ix.role] || "member").toLowerCase(),
         bio: getAuthorProfileData_(ss, String(userRow[ix.id]), userRow[ix.display_name]).bio,
-        avatarUrl: getAuthorProfileData_(ss, String(userRow[ix.id]), userRow[ix.display_name]).avatarUrl
+        avatarUrl: getAuthorProfileData_(ss, String(userRow[ix.id]), userRow[ix.display_name]).avatarUrl,
+        coverUrl: getAuthorProfileData_(ss, String(userRow[ix.id]), userRow[ix.display_name]).coverUrl
       }
     },
     requestId: requestId
