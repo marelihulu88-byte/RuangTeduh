@@ -282,11 +282,11 @@ export function deleteMyDraft(id: string): Promise<{ deleted: true; id: string }
   });
 }
 
-export function submitMyDraft(id: string): Promise<{ id: string; status: "pending_review"; submittedAt: string }> {
+export function submitMyDraft(id: string, showLoading = true): Promise<{ id: string; status: "pending_review"; submittedAt: string }> {
   return apiRequest<{ id: string; status: "pending_review"; submittedAt: string }>("/api/v1/studio/drafts/submit", {
     method: "POST",
     body: JSON.stringify({ id }),
-  });
+  }, 12000, showLoading);
 }
 
 /** Read a public author profile and only their published public works. */
