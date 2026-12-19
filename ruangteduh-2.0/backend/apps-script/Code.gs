@@ -378,7 +378,7 @@ function handlePublicAuthor_(params, requestId) {
         String(row[ix.visibility] || "").toLowerCase() === "public" &&
         String(row[ix.status] || "").toLowerCase() === "published";
     }).map(function(row) {
-      var content = String(row[ix.content] || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+      var content = String(row[ix.content] || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
       var date = row[ix.created_at];
       return {
         id: String(row[ix.id] || ""),
