@@ -788,7 +788,7 @@ function handleSaveMyProfile_(body, requestId) {
 
 /** Save a compressed profile image to a dedicated Development-only Drive folder. */
 function saveDevelopmentAvatar_(dataUrl, userId) {
-  var match = dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+  var match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
   if (!match) throw new Error("Format foto tidak valid.");
   var mimeType = match[1];
   var encoded = match[2];
