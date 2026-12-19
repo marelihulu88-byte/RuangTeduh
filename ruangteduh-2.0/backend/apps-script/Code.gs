@@ -992,7 +992,8 @@ function handleAccountMe_(params, requestId) {
           penName: getAuthorProfileData_(ss, userId, users[j][ix.display_name]).penName,
           role: String(users[j][ix.role] || "member").toLowerCase(),
           bio: getAuthorProfileData_(ss, userId, users[j][ix.display_name]).bio,
-          avatarUrl: getAuthorProfileData_(ss, userId, users[j][ix.display_name]).avatarUrl
+          avatarUrl: getAuthorProfileData_(ss, userId, users[j][ix.display_name]).avatarUrl,
+          coverUrl: getAuthorProfileData_(ss, userId, users[j][ix.display_name]).coverUrl
         },
         requestId: requestId
       });
