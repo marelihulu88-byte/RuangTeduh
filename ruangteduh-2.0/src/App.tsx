@@ -795,10 +795,6 @@ export default function App() {
       setAuthMode("login");
       return;
     }
-    if (title.trim().length < 3 || body.trim().length < 30) {
-      setSaveMessage("Belum bisa dikirim: judul minimal 3 karakter dan isi tulisan minimal 30 karakter.");
-      return;
-    }
     setSubmittingWork(true);
     setSaveMessage("Sedang menyimpan dan mengirim karya ke antrean Owner…");
     try {
