@@ -110,7 +110,7 @@ export function deleteWorkComment(commentId: string): Promise<{ deleted: true; c
 }
 
 export function reportComment(commentId: string, reason: string): Promise<{ reportId: string; createdAt: string }> {
-  return apiRequest<{ reportId: string }>(`/api/v1/comments/${encodeURIComponent(commentId)}/reports`, {
+  return apiRequest<{ reportId: string; createdAt: string }>(`/api/v1/comments/${encodeURIComponent(commentId)}/reports`, {
     method: "POST",
     body: JSON.stringify({ reason }),
   });
