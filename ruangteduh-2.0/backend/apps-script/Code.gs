@@ -812,6 +812,27 @@ function saveDevelopmentAvatar_(dataUrl, userId) {
   return "https://drive.google.com/thumbnail?id=" + encodeURIComponent(file.getId()) + "&sz=w640";
 }
 
+
+/** Run once manually in the Development Apps Script editor to authorize Drive access. */
+function authorizeDevelopmentAvatarDrive_() {
+  var ss = getDevelopmentSpreadsheet_();
+  if (ss.getName() !== "DATABASE RUANGTEDUH DEV") {
+    throw new Error("Dibatalkan: skrip ini bukan lingkungan DATABASE RUANGTEDUH DEV.");
+  }
+  var props = PropertiesService.getScriptProperties();
+  var folderId = props.getProperty("RT2_DEV_AVATAR_FOLDER_ID");
+  var folder = null;
+  if (folderId) {
+    try { folder = DriveApp.getFolderById(folderId); folder.getName(); } catch (e) { folder = null; }
+  }
+  if (!folder) {
+    folder = DriveApp.createFolder("RUANGTEDUH 2.0 DEV - FOTO PROFIL");
+    props.setProperty("RT2_DEV_AVATAR_FOLDER_ID", folder.getId());
+  }
+  Logger.log("Folder foto profil Development siap: " + folder.getName());
+  return { ok: true, environment: "development", folderName: folder.getName() };
+}
+
 function handleAccountMe_(params, requestId) {
   var token = String(params.sessionToken || "").trim();
   if (!token) return authError_("UNAUTHENTICATED", "Silakan masuk terlebih dahulu.", requestId);
