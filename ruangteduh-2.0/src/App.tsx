@@ -63,7 +63,7 @@ function createAmbientEngine(mode: AudioMode, musicVolume: number, natureVolume:
   return { context,musicGain,natureGain,stop:()=>{ oscillators.forEach(o=>{try{o.stop();}catch{/* stopped */}}); try{noiseSource?.stop();}catch{/* stopped */} void context.close(); } };
 }
 
-type CommunityComment = { id: string; workId: string; parentId: string | null; authorId: string; isMine?: boolean; authorName: string; content: string; createdAt: string; reported?: boolean; hidden?: boolean };
+type CommunityComment = { id: string; workId: string; parentId: string | null; authorId: string; isMine?: boolean; authorName: string; content: string; createdAt: string; reported?: boolean; hidden?: boolean; status?: string };
 type AdminTab = "overview" | "publication" | "community" | "homepage" | "mood" | "settings";
 type CommunityReport = { id: string; commentId: string; reporterId: string; reason: string; createdAt: string; comment?: { id: string; authorName: string; content: string; status: string } | null };
 type MemberNotification = { id: string; type: "comment" | "reply" | "publication" | "revision" | "follow" | "security"; title: string; message: string; createdAt: string; read: boolean };
