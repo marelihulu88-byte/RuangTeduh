@@ -218,7 +218,7 @@ export default {
       let body;
       try {
         const raw = await request.text();
-        if (raw.length > 12000) return jsonResponse(failure("REQUEST_TOO_LARGE", "Permintaan terlalu besar.", requestId), 413, origin, allowedOrigin);
+        if (raw.length > 1400000) return jsonResponse(failure("REQUEST_TOO_LARGE", "Permintaan terlalu besar.", requestId), 413, origin, allowedOrigin);
         body = raw ? JSON.parse(raw) : {};
       } catch {
         return jsonResponse(failure("INVALID_JSON", "Format permintaan tidak valid.", requestId), 400, origin, allowedOrigin);
