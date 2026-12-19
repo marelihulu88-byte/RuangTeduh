@@ -822,6 +822,7 @@ export default function App() {
         </a>
         <div className="header-actions">
           <span className="dev-label">2.0 · DEVELOPMENT</span>
+          <a className="account-chip" href="#cerita-pilihan">Jelajahi karya</a>
           {account ? (
             <>
               <button type="button" className="account-chip notification-trigger" aria-expanded={notificationOpen} onClick={() => setNotificationOpen((open) => !open)}>Notifikasi {notifications.filter((item) => !item.read).length > 0 && <span className="notification-count">{notifications.filter((item) => !item.read).length}</span>}</button>
