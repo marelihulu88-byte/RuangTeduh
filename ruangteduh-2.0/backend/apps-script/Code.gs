@@ -806,7 +806,7 @@ function getAuthorCoverUrl_(ss, userId) {
 }
 
 function saveDevelopmentCover_(dataUrl, userId, ss) {
-  var match = dataUrl.match(/^data:image\\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+  var match = dataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
   if (!match) throw new Error("Format sampul tidak valid.");
   var encoded = match[1]; if (encoded.length > 1100000) throw new Error("Sampul terlalu besar setelah diperkecil.");
   var bytes = Utilities.base64Decode(encoded); if (bytes.length > 850000) throw new Error("Ukuran sampul hasil kompresi melebihi batas.");
