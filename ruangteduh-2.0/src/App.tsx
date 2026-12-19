@@ -689,7 +689,10 @@ export default function App() {
       await decideReport(reportId, decision, "");
       const latest = await getAdminReports();
       setCommunityReports(latest.items.map((item) => ({ id: item.id, commentId: item.targetId, reporterId: "", reason: item.reason, createdAt: item.createdAt, comment: item.comment })));
-      setCommunityComments((current) => current.filter((item) => !communityReports.some((report) => report.id === reportId && report.commentId === item.id)));
+      const publicIds = communityWorkIds.split("|").filter(Boolean);
+      const refreshed = await Promise.all(publicIds.map(async (workId) => ({ workId, data: await getPublicCommunity(workId) })));
+      setCommunityComments(refreshed.flatMap(({ data }) => data.comments.map((item) => ({ ...item, reported: false, hidden: false }))));
+      setRatingSummaries(Object.fromEntries(refreshed.map(({ workId, data }) => [workId, { average: data.rating.average, count: data.rating.count }])));
       setAdminMessage("Keputusan moderasi tersimpan di Spreadsheet Development.");
     } catch (error) { setAdminMessage(error instanceof Error ? error.message : "Keputusan moderasi gagal disimpan."); }
   };
