@@ -72,7 +72,7 @@ export function submitWorkRevision(workId: string): Promise<{ revisionId: string
   return apiRequest<{ revisionId: string; status: "pending" }>(`/api/v1/studio/works/${encodeURIComponent(workId)}/submit`, { method: "POST" });
 }
 
-export function addWorkComment(workId: string, content: string, parentId?: string): Promise<{ commentId: string }> {
+export interface CommunityCommentDto { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; }\nexport interface CommunityRatingDto { average: number; count: number; myRating: number | null; }\nexport interface CommunityReportDto { id: string; targetType: string; targetId: string; reason: string; status: string; createdAt: string; comment: { id: string; authorName: string; content: string; status: string } | null; }\n\nexport function getPublicCommunity(workId: string): Promise<{ comments: CommunityCommentDto[]; rating: CommunityRatingDto }> {\n  return apiRequest(`/api/v1/public/works/${encodeURIComponent(workId)}/community`);\n}\n\nexport function addWorkComment(workId: string, content: string, parentId?: string): Promise<{ commentId: string; createdAt: string }> {
   return apiRequest<{ commentId: string }>(`/api/v1/works/${encodeURIComponent(workId)}/comments`, {
     method: "POST",
     body: JSON.stringify({ content, parentId }),
@@ -97,7 +97,7 @@ export function setAuthorFollow(authorId: string, following: boolean): Promise<{
   });
 }
 
-export function reportComment(commentId: string, reason: string): Promise<{ reportId: string }> {
+export function deleteWorkComment(commentId: string): Promise<{ deleted: true; commentId: string }> {\n  return apiRequest(`/api/v1/comments/${encodeURIComponent(commentId)}/delete`, { method: "POST", body: JSON.stringify({}) });\n}\n\nexport function reportComment(commentId: string, reason: string): Promise<{ reportId: string; createdAt: string }> {
   return apiRequest<{ reportId: string }>(`/api/v1/comments/${encodeURIComponent(commentId)}/reports`, {
     method: "POST",
     body: JSON.stringify({ reason }),
@@ -158,11 +158,11 @@ export function getMoodArchive(page = 1): Promise<{ items: Array<{ date: string;
   return apiRequest<{ items: Array<{ date: string; quote: string; reflection: string }>; pagination: Pagination }>("/api/v1/editorial/mood-archive?page=" + encodeURIComponent(String(page)));
 }
 
-export function getAdminReports(): Promise<{ items: Array<{ id: string; targetType: string; targetId: string; reason: string; status: string; createdAt: string }> }> {
+export function getAdminReports(): Promise<{ items: CommunityReportDto[] }> {
   return apiRequest<{ items: Array<{ id: string; targetType: string; targetId: string; reason: string; status: string; createdAt: string }> }>("/api/v1/admin/reports");
 }
 
-export function decideReport(reportId: string, decision: "hide" | "restore" | "dismiss" | "delete", note: string): Promise<{ status: string }> {
+export function decideReport(reportId: string, decision: "hide" | "restore" | "dismiss" | "delete", note: string): Promise<{ status: string; decision: string }> {
   return apiRequest<{ status: string }>(`/api/v1/admin/reports/${encodeURIComponent(reportId)}/decision`, {
     method: "POST",
     body: JSON.stringify({ decision, note }),
