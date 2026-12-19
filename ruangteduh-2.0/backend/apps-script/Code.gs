@@ -1606,6 +1606,7 @@ function handlePublicCommunity_(params, requestId) {
     var ux = headerMap_(users[0].map(String));
     var names = {};
     for (var u = 1; u < users.length; u++) names[String(users[u][ux.id] || "")] = String(users[u][ux.display_name] || "Pembaca");
+    var viewer = getAuthenticatedUserContext_(params.sessionToken);
     var comments = [];
     for (var i = 1; i < values.length; i++) {
       var row = values[i];
@@ -1614,7 +1615,8 @@ function handlePublicCommunity_(params, requestId) {
       comments.push({
         id: String(row[ix.id] || ""), workId: postId,
         parentId: String(row[ix.parent_id] || "") || null,
-        authorId: String(row[ix.user_id] || ""),
+        authorId: "",
+        isMine: !!(viewer && String(row[ix.user_id] || "") === viewer.userId),
         authorName: names[String(row[ix.user_id] || "")] || "Pembaca",
         content: String(row[ix.content] || ""),
         createdAt: created instanceof Date ? created.toISOString() : String(created || "")
@@ -1625,7 +1627,6 @@ function handlePublicCommunity_(params, requestId) {
     var ratingValues = ratingsSheet.getDataRange().getValues();
     var rx = headerMap_(ratingValues[0].map(String));
     var sum = 0, count = 0, myRating = null;
-    var viewer = getAuthenticatedUserContext_(params.sessionToken);
     for (var r = 1; r < ratingValues.length; r++) {
       if (String(ratingValues[r][rx.post_id] || "") !== postId) continue;
       var stars = Number(ratingValues[r][rx.stars]);
