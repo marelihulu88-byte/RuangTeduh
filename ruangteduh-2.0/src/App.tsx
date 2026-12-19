@@ -854,13 +854,25 @@ export default function App() {
             {publicAuthorLoading && <p className="auth-caption">Memuat profil penulis…</p>}
             {publicAuthorError && <p className="auth-caption" role="alert">{publicAuthorError}</p>}
             {publicAuthor && <>
-              <div className="public-author-heading">
-                {publicAuthor.avatarUrl ? <img src={publicAuthor.avatarUrl} alt={`Foto ${publicAuthor.penName}`} /> : <span>{publicAuthor.penName.slice(0,1).toUpperCase()}</span>}
-                <div><p className="eyebrow">PROFIL PENULIS</p><h2>{publicAuthor.penName}</h2><p>{publicAuthor.bio || "Penulis RuangTeduh."}</p></div>
+              <div className="public-author-cover">
+                <div className="public-author-cover-glow" />
+                <span className="public-author-cover-kicker">RUANGTEDUH · AUTHOR EDITION</span>
+                <span className="public-author-cover-mark">RT.</span>
+                <div className="public-author-cover-caption"><span>SEBUAH RUANG UNTUK BERCERITA</span><strong>Setiap penulis punya dunia.</strong></div>
               </div>
-              <div className="public-author-stats"><strong>{publicAuthor.publishedWorksCount}</strong><span>karya diterbitkan</span></div>
-              <h3 className="public-author-works-title">Karya yang diterbitkan</h3>
-              {publicAuthor.works.length ? <div className="public-author-works">{publicAuthor.works.map((work) => <article key={work.id}><p>{work.category} · {work.mood}</p><h4>{work.title}</h4><span>{work.summary}</span><button type="button" className="reader-link" onClick={() => { setPublicAuthor(null); openReader(work.id); }}>Baca karya →</button></article>)}</div> : <p className="auth-caption">Belum ada karya publik yang diterbitkan.</p>}
+              <div className="public-author-identity">
+                <div className="public-author-heading">
+                  {publicAuthor.avatarUrl ? <img src={publicAuthor.avatarUrl} alt={`Foto ${publicAuthor.penName}`} /> : <span>{publicAuthor.penName.slice(0,1).toUpperCase()}</span>}
+                  <div><p className="eyebrow">PENULIS RUANGTEDUH</p><h2>{publicAuthor.penName}</h2><p>{publicAuthor.bio || "Menulis dan berbagi cerita di RuangTeduh."}</p></div>
+                </div>
+              </div>
+              <div className="public-author-stat-grid">
+                <article><span>KARYA TERBIT</span><strong>{publicAuthor.publishedWorksCount}</strong><small>Tulisan yang tersedia untuk dibaca</small></article>
+                <article><span>JENIS TULISAN</span><strong>{new Set(publicAuthor.works.map((work) => work.category).filter(Boolean)).size}</strong><small>Kategori karya yang dijelajahi</small></article>
+                <article><span>KOLEKSI</span><strong>{publicAuthor.works.length}</strong><small>Karya dalam profil ini</small></article>
+              </div>
+              <div className="public-author-library-heading"><div><p className="eyebrow">THE AUTHOR'S LIBRARY</p><h3 className="public-author-works-title">Karya pilihan.</h3><p>Jelajahi tulisan yang telah dibagikan penulis ini.</p></div><span>{publicAuthor.works.length} TULISAN</span></div>
+              {publicAuthor.works.length ? <div className="public-author-works">{publicAuthor.works.map((work, index) => <article key={work.id}><div className="public-author-work-topline"><span>{work.category || "Tulisan"}</span><span>NO. {String(index + 1).padStart(2, "0")}</span></div><h4>{work.title}</h4><span className="public-author-work-summary">{work.summary || "Sebuah tulisan dari ruang kreatif penulis."}</span><div className="public-author-work-footer"><span>{work.publishedAt ? new Date(work.publishedAt).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "RuangTeduh"}</span><button type="button" className="reader-link" onClick={() => { setPublicAuthor(null); openReader(work.id); }}>Baca karya <span aria-hidden="true">↗</span></button></div></article>)}</div> : <p className="auth-caption">Belum ada karya publik yang diterbitkan.</p>}
             </>}
           </div>
         </section>
