@@ -236,17 +236,17 @@ export default {
         "/api/v1/works/comments": "add_comment",
         "/api/v1/works/rating": "rate_work",
         "/api/v1/comments/reports": "report_comment",
-        "/api/v1/admin/reports/decision": "decide_report",
-        "/api/v1/comments/delete": "delete_comment"
       };
       const followMatch = incoming.pathname.match(/^\/api\/v1\/authors\/([^/]+)\/follow$/);
       const commentMatch = incoming.pathname.match(/^\/api\/v1\/works\/([^/]+)\/comments$/);
       const ratingMatch = incoming.pathname.match(/^\/api\/v1\/works\/([^/]+)\/rating$/);
       const reportMatch = incoming.pathname.match(/^\/api\/v1\/comments\/([^/]+)\/reports$/);
       const deleteCommentMatch = incoming.pathname.match(/^\/api\/v1\/comments\/([^/]+)\/delete$/);
-      const action = routeActions[incoming.pathname] || (followMatch ? "set_author_follow" : commentMatch ? "add_comment" : ratingMatch ? "rate_work" : reportMatch ? "report_comment" : deleteCommentMatch ? "delete_comment" : "");
+      const reportDecisionMatch = incoming.pathname.match(/^\/api\/v1\/admin\/reports\/([^/]+)\/decision$/);
+      const action = routeActions[incoming.pathname] || (followMatch ? "set_author_follow" : commentMatch ? "add_comment" : ratingMatch ? "rate_work" : reportMatch ? "report_comment" : deleteCommentMatch ? "delete_comment" : reportDecisionMatch ? "decide_report" : "");
       if (commentMatch || ratingMatch) { try { body.workId = decodeURIComponent((commentMatch || ratingMatch)[1]); } catch { return jsonResponse(failure("VALIDATION_ERROR", "ID karya tidak valid.", requestId), 400, origin, allowedOrigin); } }
       if (reportMatch || deleteCommentMatch) { try { body.commentId = decodeURIComponent((reportMatch || deleteCommentMatch)[1]); } catch { return jsonResponse(failure("VALIDATION_ERROR", "ID komentar tidak valid.", requestId), 400, origin, allowedOrigin); } }
+      if (reportDecisionMatch) { try { body.reportId = decodeURIComponent(reportDecisionMatch[1]); } catch { return jsonResponse(failure("VALIDATION_ERROR", "ID laporan tidak valid.", requestId), 400, origin, allowedOrigin); } }
       if (followMatch) {
         try { body.authorId = decodeURIComponent(followMatch[1]); } catch { return jsonResponse(failure("VALIDATION_ERROR", "ID penulis tidak valid.", requestId), 400, origin, allowedOrigin); }
         body.following = body.following !== false;
