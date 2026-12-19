@@ -411,7 +411,7 @@ export default function App() {
           category,
           mood,
           content: body,
-        });
+        }, false);
         if (!active) return;
         const saved = result.draft;
         setActiveDraftId(saved.id);
@@ -496,7 +496,7 @@ export default function App() {
     if (!account || (!title.trim() && !body.trim())) return;
     const timeout = window.setTimeout(() => {
       setSaveMessage("Menyimpan draf ke Spreadsheet…");
-      saveMyDraft({ id: activeDraftId ?? undefined, title, category, mood, content: body })
+      saveMyDraft({ id: activeDraftId ?? undefined, title, category, mood, content: body }, false)
         .then(({ draft }) => {
           setActiveDraftId(draft.id);
           setDrafts((current) => {
