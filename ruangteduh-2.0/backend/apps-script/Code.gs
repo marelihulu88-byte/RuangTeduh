@@ -267,6 +267,24 @@ function handlePublicWorks_(params, requestId) {
     const index = {};
     headers.forEach(function (header, position) { index[header] = position; });
 
+    var profileByUser = {};
+    var profileSheet = spreadsheet.getSheetByName("AUTHOR_PROFILES");
+    if (profileSheet && profileSheet.getLastRow() > 1) {
+      var profileValues = profileSheet.getDataRange().getValues();
+      var profileIndex = {};
+      profileValues[0].map(String).forEach(function(header, position) { profileIndex[header] = position; });
+      profileValues.slice(1).forEach(function(profileRow) {
+        if (String(profileRow[profileIndex.visibility] || "").toLowerCase() === "public") {
+          profileByUser[String(profileRow[profileIndex.user_id] || "")] = {
+            id: String(profileRow[profileIndex.id] || ""),
+            penName: String(profileRow[profileIndex.pen_name] || ""),
+            bio: String(profileRow[profileIndex.bio] || ""),
+            avatarUrl: String(profileRow[profileIndex.avatar_url] || "")
+          };
+        }
+      });
+    }
+
     var rows = values.slice(1).filter(function (row) {
       return String(row[index.visibility] || "").trim().toLowerCase() === "public" &&
         String(row[index.status] || "").trim().toLowerCase() === "published";
@@ -278,7 +296,10 @@ function handlePublicWorks_(params, requestId) {
         summary: content.length > 180 ? content.slice(0, 177) + "..." : content,
         category: String(row[index.type] || ""),
         mood: String(row[index.mood] || ""),
-        authorPenName: String(row[index.author_name] || ""),
+        authorPenName: String((profileByUser[String(row[index.user_id] || "")] || {}).penName || row[index.author_name] || ""),
+        authorId: String((profileByUser[String(row[index.user_id] || "")] || {}).id || ""),
+        authorBio: String((profileByUser[String(row[index.user_id] || "")] || {}).bio || ""),
+        authorAvatarUrl: String((profileByUser[String(row[index.user_id] || "")] || {}).avatarUrl || ""),
         publishedAt: row[index.created_at] instanceof Date
           ? row[index.created_at].toISOString()
           : String(row[index.created_at] || ""),
