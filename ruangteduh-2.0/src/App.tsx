@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
-import { getPublicWorks, getPublicWork, getPublicAuthor, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead, getMyWorkStatuses, updateMyProfile, getMyFollowedAuthors, setAuthorFollow } from "./lib/api/services";
+import { getPublicWorks, getPublicWork, getPublicAuthor, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead, getMyWorkStatuses, updateMyProfile, getMyFollowedAuthors, setAuthorFollow, getPublicCommunity, addWorkComment, rateWork as saveWorkRating, deleteWorkComment, reportComment, getAdminReports, decideReport } from "./lib/api/services";
 import type { AuthorProfile, Work, WorkRevision } from "./data/types";
 import type { PublicAuthorProfile } from "./lib/api/contracts";
 import { paginateContent } from "./lib/reader/pagination";
@@ -68,7 +68,7 @@ function createAmbientEngine(mode: AudioMode, musicVolume: number, natureVolume:
 
 type CommunityComment = { id: string; workId: string; parentId: string | null; authorId: string; authorName: string; content: string; createdAt: string; reported?: boolean; hidden?: boolean };
 type AdminTab = "overview" | "publication" | "community" | "homepage" | "mood" | "settings";
-type CommunityReport = { id: string; commentId: string; reporterId: string; reason: string; createdAt: string };
+type CommunityReport = { id: string; commentId: string; reporterId: string; reason: string; createdAt: string; comment?: { id: string; authorName: string; content: string; status: string } | null };
 type MemberNotification = { id: string; type: "comment" | "reply" | "publication" | "revision" | "follow" | "security"; title: string; message: string; createdAt: string; read: boolean };
 
 type ReadingRecord = { workId: string; lastPage: number; lastReadAt: string };
@@ -170,14 +170,11 @@ export default function App() {
   const [readerFullscreen, setReaderFullscreen] = useState(false);
   const readerWindowRef = useRef<HTMLElement | null>(null);
   const [readerFontSize, setReaderFontSize] = useState(() => readPreferences().fontSize);
-  const [communityComments, setCommunityComments] = useState<CommunityComment[]>(() => readLocalArray<CommunityComment>(COMMUNITY_KEY));
+  const [communityComments, setCommunityComments] = useState<CommunityComment[]>([]);
   const [followedAuthorIds, setFollowedAuthorIds] = useState<string[]>([]);
   const [followBusyAuthorId, setFollowBusyAuthorId] = useState<string | null>(null);
-  const [ratings, setRatings] = useState<Record<string, Record<string, number>>>(() => {
-    if (!import.meta.env.DEV || typeof window === "undefined") return {};
-    try { return JSON.parse(window.localStorage.getItem(RATINGS_KEY) || "{}") as Record<string, Record<string, number>>; } catch { return {}; }
-  });
-  const [communityReports, setCommunityReports] = useState<CommunityReport[]>(() => readLocalArray<CommunityReport>(REPORTS_KEY));
+  const [ratings, setRatings] = useState<Record<string, Record<string, number>>>({});
+  const [communityReports, setCommunityReports] = useState<CommunityReport[]>([]);
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
@@ -233,6 +230,34 @@ export default function App() {
     const haystack = [work.title, work.summary, work.category, work.mood, author?.penName ?? "", revision?.content ?? ""].join(" ").toLocaleLowerCase("id-ID");
     return (!query || haystack.includes(query)) && (discoveryCategory === "Semua kategori" || work.category === discoveryCategory) && (discoveryMood === "Semua suasana" || work.mood === discoveryMood);
   });
+
+  useEffect(() => {
+    if (!readingWorkId) return;
+    let active = true;
+    getPublicCommunity(readingWorkId).then((result) => {
+      if (!active) return;
+      setCommunityComments((current) => [...current.filter((item) => item.workId !== readingWorkId), ...result.comments.map((item) => ({ ...item, reported: false, hidden: false }))]);
+      if (account?.id && result.rating.myRating) setRatings((current) => ({ ...current, [readingWorkId]: { ...(current[readingWorkId] || {}), [account.id]: result.rating.myRating! } }));
+    }).catch((error) => { if (active) setCommunityMessage(error instanceof Error ? error.message : "Percakapan gagal dimuat dari server."); });
+    return () => { active = false; };
+  }, [readingWorkId, account?.id]);
+
+  useEffect(() => {
+    if (account?.role !== "owner" || adminTab !== "community") return;
+    let active = true;
+    getAdminReports().then((result) => {
+      if (!active) return;
+      setCommunityReports(result.items.map((item) => ({
+        id: item.id, commentId: item.targetId, reporterId: "", reason: item.reason, createdAt: item.createdAt, comment: item.comment
+      })));
+      const reportedComments = result.items.filter((item) => item.comment).map((item) => ({
+        id: item.comment!.id, workId: "", parentId: null, authorId: "", authorName: item.comment!.authorName,
+        content: item.comment!.content, createdAt: item.createdAt, hidden: item.comment!.status === "hidden"
+      }));
+      setCommunityComments((current) => [...current.filter((item) => !reportedComments.some((reported) => reported.id === item.id)), ...reportedComments]);
+    }).catch((error) => { if (active) setAdminMessage(error instanceof Error ? error.message : "Laporan komunitas gagal dimuat."); });
+    return () => { active = false; };
+  }, [account?.role, adminTab]);
 
   useEffect(() => {
     let active = true;
@@ -596,33 +621,28 @@ export default function App() {
     return false;
   };
 
-  const addCommunityComment = (workId: string, parentId: string | null = null) => {
+  const addCommunityComment = async (workId: string, parentId: string | null = null) => {
     if (!requireCommunityAccount()) return;
     const value = (parentId ? replyInputs[parentId] : commentInputs[workId])?.trim() ?? "";
-    if (value.length < 2 || value.length > 600) {
-      setCommunityMessage("Komentar harus berisi 2–600 karakter.");
-      return;
-    }
-    const next: CommunityComment = {
-      id: `comment-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      workId, parentId, authorId: account!.id, authorName: account!.penName,
-      content: value, createdAt: new Date().toISOString(),
-    };
-    setCommunityComments((current) => [...current, next]);
-    if (parentId) {
-      const parent = communityComments.find((comment) => comment.id === parentId);
-      if (parent?.authorId === account!.id) pushNotification("reply", "Ada balasan untuk komentarmu", `${account!.penName} membalas percakapanmu.`);
-    }
-    if (parentId) setReplyInputs((current) => ({ ...current, [parentId]: "" }));
-    else setCommentInputs((current) => ({ ...current, [workId]: "" }));
-    setReplyTo(null);
-    setCommunityMessage("Komentar tersimpan di simulasi Development.");
+    if (value.length < 2 || value.length > 600) { setCommunityMessage("Komentar harus berisi 2–600 karakter."); return; }
+    try {
+      await addWorkComment(workId, value, parentId || undefined);
+      const latest = await getPublicCommunity(workId);
+      setCommunityComments((current) => [...current.filter((item) => item.workId !== workId), ...latest.comments.map((item) => ({ ...item, reported: false, hidden: false }))]);
+      if (parentId) setReplyInputs((current) => ({ ...current, [parentId]: "" }));
+      else setCommentInputs((current) => ({ ...current, [workId]: "" }));
+      setReplyTo(null);
+      setCommunityMessage("Komentar berhasil disimpan ke Spreadsheet Development.");
+    } catch (error) { setCommunityMessage(error instanceof Error ? error.message : "Komentar gagal disimpan."); }
   };
 
-  const rateWork = (workId: string, score: number) => {
+  const rateWork = async (workId: string, score: number) => {
     if (!requireCommunityAccount()) return;
-    setRatings((current) => ({ ...current, [workId]: { ...(current[workId] ?? {}), [account!.id]: score } }));
-    setCommunityMessage("Penilaian diperbarui di simulasi Development.");
+    try {
+      await saveWorkRating(workId, score);
+      setRatings((current) => ({ ...current, [workId]: { ...(current[workId] ?? {}), [account!.id]: score } }));
+      setCommunityMessage("Rating berhasil disimpan ke Spreadsheet Development.");
+    } catch (error) { setCommunityMessage(error instanceof Error ? error.message : "Rating gagal disimpan."); }
   };
 
   const toggleFollow = async (authorId: string) => {
@@ -642,24 +662,21 @@ export default function App() {
     }
   };
 
-  const deleteOwnCommunityComment = (commentId: string) => {
+  const deleteOwnCommunityComment = async (commentId: string) => {
     if (!account) return;
-    const target = communityComments.find((comment) => comment.id === commentId);
-    if (!target || target.authorId !== account.id) return;
-    const idsToDelete = new Set([commentId, ...communityComments.filter((comment) => comment.parentId === commentId).map((comment) => comment.id)]);
-    setCommunityComments((current) => current.filter((comment) => !idsToDelete.has(comment.id)));
-    setCommunityReports((current) => current.filter((report) => !idsToDelete.has(report.commentId)));
-    setCommunityMessage("Komentar milikmu dihapus dari simulasi lokal.");
+    try {
+      await deleteWorkComment(commentId);
+      setCommunityComments((current) => current.filter((item) => item.id !== commentId));
+      setCommunityMessage("Komentar berhasil dihapus dari Spreadsheet Development.");
+    } catch (error) { setCommunityMessage(error instanceof Error ? error.message : "Komentar gagal dihapus."); }
   };
 
-  const reportCommunityComment = (commentId: string) => {
+  const reportCommunityComment = async (commentId: string) => {
     if (!requireCommunityAccount()) return;
-    if (communityReports.some((report) => report.commentId === commentId && report.reporterId === account!.id)) {
-      setCommunityMessage("Komentar ini sudah pernah kamu laporkan.");
-      return;
-    }
-    setCommunityReports((current) => [...current, { id: `report-${Date.now()}`, commentId, reporterId: account!.id, reason: "Perlu ditinjau moderator", createdAt: new Date().toISOString() }]);
-    setCommunityMessage("Laporan dicatat untuk simulasi moderasi.");
+    try {
+      await reportComment(commentId, "Perlu ditinjau moderator");
+      setCommunityMessage("Laporan berhasil dikirim ke antrean moderasi Owner.");
+    } catch (error) { setCommunityMessage(error instanceof Error ? error.message : "Laporan gagal dikirim."); }
   };
 
   const toggleFavorite = (workId: string) => {
