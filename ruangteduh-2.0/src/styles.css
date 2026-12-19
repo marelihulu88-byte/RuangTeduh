@@ -431,3 +431,24 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8d6b9f; outline-offs
 .profile-summary-avatar { width:72px; height:72px; flex-basis:72px; }
 .profile-summary-identity .profile-avatar-fallback { width:72px; height:72px; flex-basis:72px; font-size:26px; }
 @media(max-width:560px) { .profile-avatar-editor { align-items:flex-start; flex-direction:column; } .profile-avatar-actions { width:100%; } .profile-summary-identity { align-items:flex-start; } }
+
+
+/* Public author profile */
+.author-profile-link { border:0; padding:0; background:transparent; color:#a87556; font:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.public-author-overlay { position:fixed; z-index:120; inset:0; display:grid; place-items:center; overflow:auto; padding:22px; background:rgba(20,28,36,.62); backdrop-filter:blur(5px); }
+.public-author-panel { position:relative; width:min(760px,100%); max-height:min(88vh,900px); overflow:auto; padding:30px; border:1px solid rgba(183,138,104,.24); border-radius:22px; background:#fbf8f2; box-shadow:0 24px 80px rgba(0,0,0,.22); }
+.public-author-close { position:absolute; top:14px; right:14px; }
+.public-author-heading { display:flex; align-items:center; gap:20px; padding:8px 35px 22px 0; }
+.public-author-heading img,.public-author-heading > span { width:104px; height:104px; flex:0 0 104px; border-radius:50%; object-fit:cover; border:2px solid rgba(183,138,104,.4); background:#e8ddce; }
+.public-author-heading > span { display:grid; place-items:center; color:#76604d; font:38px Georgia,serif; }
+.public-author-heading h2 { margin:3px 0 8px; color:var(--navy); font:30px/1.15 Georgia,serif; }
+.public-author-heading p:last-child { margin:0; color:#77736d; font:14px/1.65 Georgia,serif; }
+.public-author-stats { display:flex; align-items:baseline; gap:9px; padding:14px 0; border-top:1px solid rgba(38,54,74,.1); border-bottom:1px solid rgba(38,54,74,.1); color:#77736d; font-size:12px; }
+.public-author-stats strong { color:#a87556; font:26px Georgia,serif; }
+.public-author-works-title { margin:22px 0 12px; color:var(--navy); font:21px Georgia,serif; }
+.public-author-works { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.public-author-works article { display:grid; gap:7px; padding:15px; border:1px solid rgba(38,54,74,.1); border-radius:13px; background:#fffdf8; }
+.public-author-works article p { margin:0; color:#a87556; font-size:10px; }
+.public-author-works article h4 { margin:0; color:var(--navy); font:18px Georgia,serif; }
+.public-author-works article span { color:#77736d; font-size:12px; line-height:1.55; }
+@media(max-width:560px) { .public-author-overlay { padding:10px; align-items:end; } .public-author-panel { max-height:92vh; padding:22px 17px; border-radius:18px 18px 12px 12px; } .public-author-heading { align-items:flex-start; gap:13px; } .public-author-heading img,.public-author-heading > span { width:76px; height:76px; flex-basis:76px; } .public-author-heading h2 { font-size:23px; } .public-author-works { grid-template-columns:1fr; } }
