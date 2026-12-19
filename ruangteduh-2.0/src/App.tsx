@@ -139,7 +139,7 @@ export default function App() {
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileAvatarData, setProfileAvatarData] = useState<string>("");
   const [profileCoverUrl, setProfileCoverUrl] = useState<string | null>(null);
-  const [profileCoverData, setProfileCoverData] = useState<string>("");
+  const [profileCoverData, setProfileCoverData] = useState<string>(""); // Uploaded separately to the Development-only Drive folder.
   const [reviewMode, setReviewMode] = useState(false);
   const [adminPortalOpen, setAdminPortalOpen] = useState(false);
   const [adminTab, setAdminTab] = useState<AdminTab>("overview");
