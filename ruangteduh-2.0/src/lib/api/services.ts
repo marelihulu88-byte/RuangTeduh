@@ -268,11 +268,11 @@ export function getMyDrafts(): Promise<{ items: WriterDraftDto[] }> {
   return apiRequest<{ items: WriterDraftDto[] }>("/api/v1/studio/drafts");
 }
 
-export function saveMyDraft(input: { id?: string; title: string; category: string; mood: string; content: string }): Promise<{ draft: WriterDraftDto }> {
+export function saveMyDraft(input: { id?: string; title: string; category: string; mood: string; content: string }, showLoading = true): Promise<{ draft: WriterDraftDto }> {
   return apiRequest<{ draft: WriterDraftDto }>("/api/v1/studio/drafts", {
     method: "POST",
     body: JSON.stringify(input),
-  }, 25000);
+  }, 25000, showLoading);
 }
 
 export function deleteMyDraft(id: string): Promise<{ deleted: true; id: string }> {
