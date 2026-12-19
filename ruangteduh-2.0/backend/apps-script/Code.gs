@@ -153,6 +153,9 @@ function doGet(e) {
     if (action === "public_work") {
       return handlePublicWork_(params, requestId);
     }
+    if (action === "public_author") {
+      return handlePublicAuthor_(params, requestId);
+    }
     if (action === "verify_email") {
       return handleVerifyEmail_(params, requestId);
     }
@@ -316,6 +319,71 @@ function handlePublicWorks_(params, requestId) {
       error: { code: "PUBLIC_READ_FAILED", message: "Daftar karya publik Development gagal dibaca." },
       requestId: requestId,
     });
+  }
+}
+
+
+/**
+ * Public author profile. Only profiles explicitly marked public are exposed.
+ * Author profile ID is the public opaque identifier; user_id is never returned.
+ */
+function handlePublicAuthor_(params, requestId) {
+  try {
+    var profileId = String(params.id || "").trim();
+    if (!profileId || profileId.length > 128) {
+      return jsonResponse_({ ok: false, error: { code: "VALIDATION_ERROR", message: "ID profil tidak valid." }, requestId: requestId });
+    }
+    var ss = getDevelopmentSpreadsheet_();
+    var profileSheet = ss.getSheetByName("AUTHOR_PROFILES");
+    var postsSheet = ss.getSheetByName("POSTS");
+    if (!profileSheet || profileSheet.getLastRow() < 2 || !postsSheet || postsSheet.getLastRow() < 2) {
+      return jsonResponse_({ ok: false, error: { code: "NOT_FOUND", message: "Profil penulis tidak ditemukan." }, requestId: requestId });
+    }
+    var profileValues = profileSheet.getDataRange().getValues();
+    var ph = headerMap_(profileValues[0].map(String));
+    var profileRow = null;
+    for (var i = 1; i < profileValues.length; i++) {
+      if (String(profileValues[i][ph.id] || "") === profileId &&
+          String(profileValues[i][ph.visibility] || "").toLowerCase() === "public") {
+        profileRow = profileValues[i]; break;
+      }
+    }
+    if (!profileRow) return jsonResponse_({ ok: false, error: { code: "NOT_FOUND", message: "Profil penulis tidak ditemukan." }, requestId: requestId });
+    var userId = String(profileRow[ph.user_id] || "");
+    var postValues = postsSheet.getDataRange().getValues();
+    var ix = headerMap_(postValues[0].map(String));
+    var works = postValues.slice(1).filter(function(row) {
+      return String(row[ix.user_id] || "") === userId &&
+        String(row[ix.visibility] || "").toLowerCase() === "public" &&
+        String(row[ix.status] || "").toLowerCase() === "published";
+    }).map(function(row) {
+      var content = String(row[ix.content] || "").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+      var date = row[ix.created_at];
+      return {
+        id: String(row[ix.id] || ""),
+        title: String(row[ix.title] || ""),
+        summary: content.length > 180 ? content.slice(0, 177) + "..." : content,
+        category: String(row[ix.type] || ""),
+        mood: String(row[ix.mood] || ""),
+        publishedAt: date instanceof Date ? date.toISOString() : String(date || "")
+      };
+    }).filter(function(item) { return item.id && item.title; });
+    works.sort(function(a,b) { return String(b.publishedAt).localeCompare(String(a.publishedAt)); });
+    return jsonResponse_({
+      ok: true,
+      data: {
+        id: profileId,
+        penName: String(profileRow[ph.pen_name] || "Penulis RuangTeduh"),
+        bio: String(profileRow[ph.bio] || ""),
+        avatarUrl: String(profileRow[ph.avatar_url] || ""),
+        publishedWorksCount: works.length,
+        works: works
+      },
+      requestId: requestId
+    });
+  } catch (error) {
+    console.error("Public author read failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return jsonResponse_({ ok: false, error: { code: "PUBLIC_READ_FAILED", message: "Profil penulis gagal dibaca." }, requestId: requestId });
   }
 }
 
