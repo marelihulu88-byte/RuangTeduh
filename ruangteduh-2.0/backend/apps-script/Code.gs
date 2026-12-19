@@ -177,6 +177,9 @@ function doGet(e) {
     if (action === "my_notifications") {
       return handleMyNotifications_(params, requestId);
     }
+    if (action === "my_follows") {
+      return handleMyFollows_(params, requestId);
+    }
 
     if (action !== "health") {
       return jsonResponse_({
@@ -537,6 +540,7 @@ function doPost(e) {
     if (action === "decide_moderation") return handleOwnerModerationDecision_(body, requestId);
     if (action === "mark_notification_read") return handleMarkNotificationRead_(body, requestId);
     if (action === "save_profile") return handleSaveMyProfile_(body, requestId);
+    if (action === "set_author_follow") return handleSetAuthorFollow_(body, requestId);
     if (action === "delete_draft") return handleDeleteDraft_(body, requestId);
     return jsonResponse_({
       ok: false,
@@ -963,6 +967,86 @@ function handleAccountMe_(params, requestId) {
   return authError_("UNAUTHENTICATED", "Sesi tidak berlaku. Silakan masuk kembali.", requestId);
 }
 
+
+
+/** Return only public author profile IDs followed by the authenticated account. */
+function handleMyFollows_(params, requestId) {
+  var context = getAuthenticatedUserContext_(params.sessionToken);
+  if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali.", requestId);
+  try {
+    var ss = context.spreadsheet;
+    var follows = ss.getSheetByName("FOLLOWS");
+    var profiles = ss.getSheetByName("AUTHOR_PROFILES");
+    if (!follows || !profiles) return authError_("FOLLOW_STORAGE_UNAVAILABLE", "Penyimpanan daftar penulis belum tersedia.", requestId);
+    var profileRows = profiles.getDataRange().getValues();
+    var profileIx = headerMap_(profileRows[0].map(String));
+    var profileIdByUser = {};
+    for (var p = 1; p < profileRows.length; p++) {
+      if (String(profileRows[p][profileIx.visibility] || "").toLowerCase() === "public") {
+        profileIdByUser[String(profileRows[p][profileIx.user_id] || "")] = String(profileRows[p][profileIx.id] || "");
+      }
+    }
+    var rows = follows.getDataRange().getValues();
+    var ix = headerMap_(rows[0].map(String));
+    var authorIds = [];
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][ix.follower_user_id] || "") !== context.userId) continue;
+      var publicId = profileIdByUser[String(rows[i][ix.followed_user_id] || "")];
+      if (publicId && authorIds.indexOf(publicId) === -1) authorIds.push(publicId);
+    }
+    return jsonResponse_({ ok: true, data: { authorIds: authorIds }, requestId: requestId });
+  } catch (error) {
+    console.error("My follows read failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("FOLLOWS_READ_FAILED", "Daftar penulis yang diikuti belum dapat dimuat.", requestId);
+  }
+}
+
+/** Idempotently follow or unfollow a public author, scoped to the signed-in account. */
+function handleSetAuthorFollow_(body, requestId) {
+  var context = getAuthenticatedUserContext_(body.sessionToken);
+  if (!context) return authError_("UNAUTHENTICATED", "Silakan masuk kembali.", requestId);
+  var authorId = String(body.authorId || "").trim();
+  var following = body.following === true;
+  if (!authorId || authorId.length > 128) return authError_("VALIDATION_ERROR", "ID penulis tidak valid.", requestId);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = context.spreadsheet;
+    var profiles = ss.getSheetByName("AUTHOR_PROFILES");
+    var follows = ss.getSheetByName("FOLLOWS");
+    if (!profiles || !follows) return authError_("FOLLOW_STORAGE_UNAVAILABLE", "Penyimpanan daftar penulis belum tersedia.", requestId);
+    var profileRows = profiles.getDataRange().getValues();
+    var profileIx = headerMap_(profileRows[0].map(String));
+    var targetUserId = "";
+    for (var i = 1; i < profileRows.length; i++) {
+      if (String(profileRows[i][profileIx.id] || "") === authorId &&
+          String(profileRows[i][profileIx.visibility] || "").toLowerCase() === "public") {
+        targetUserId = String(profileRows[i][profileIx.user_id] || "");
+        break;
+      }
+    }
+    if (!targetUserId) return authError_("NOT_FOUND", "Profil penulis publik tidak ditemukan.", requestId);
+    if (targetUserId === context.userId) return authError_("CANNOT_FOLLOW_SELF", "Kamu tidak perlu mengikuti profil sendiri.", requestId);
+    var values = follows.getDataRange().getValues();
+    var ix = headerMap_(values[0].map(String));
+    var matchingRows = [];
+    for (var j = 1; j < values.length; j++) {
+      if (String(values[j][ix.follower_user_id] || "") === context.userId &&
+          String(values[j][ix.followed_user_id] || "") === targetUserId) matchingRows.push(j + 1);
+    }
+    if (following && matchingRows.length === 0) {
+      follows.appendRow([Utilities.getUuid(), context.userId, targetUserId, new Date()]);
+    } else if (!following && matchingRows.length) {
+      for (var k = matchingRows.length - 1; k >= 0; k--) follows.deleteRow(matchingRows[k]);
+    }
+    return jsonResponse_({ ok: true, data: { authorId: authorId, following: following }, requestId: requestId });
+  } catch (error) {
+    console.error("Set author follow failed", { requestId: requestId, message: String(error && error.message ? error.message : error) });
+    return authError_("FOLLOW_UPDATE_FAILED", "Status mengikuti penulis belum dapat disimpan.", requestId);
+  } finally {
+    lock.releaseLock();
+  }
+}
 
 /* ============================================================
    WRITER STUDIO — PRIVATE DEVELOPMENT DRAFTS
