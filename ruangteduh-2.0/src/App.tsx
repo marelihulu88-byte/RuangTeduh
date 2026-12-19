@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getPublicDevelopmentWorks, getDevelopmentDataset } from "./data/repository";
-import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead, getMyWorkStatuses } from "./lib/api/services";
+import { getPublicWorks, getPublicWork, registerAccount, loginAccount, getAccountMe, getMyDrafts, saveMyDraft, deleteMyDraft, submitMyDraft, getOwnerModerationQueue, decideOwnerModeration, getMyNotifications, markMyNotificationRead, getMyWorkStatuses, updateMyProfile } from "./lib/api/services";
 import type { AuthorProfile, Work, WorkRevision } from "./data/types";
 import { paginateContent } from "./lib/reader/pagination";
 import type { DevelopmentAccount } from "./data/mockAuth";
@@ -650,21 +650,30 @@ export default function App() {
     }
   };
 
-  const saveProfile = (event: FormEvent<HTMLFormElement>) => {
+  const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!account) return;
     const cleanName = profilePenName.trim();
+    const cleanBio = profileBio.trim();
     if (cleanName.length < 2 || cleanName.length > 40) {
       setProfileMessage("Nama pena harus 2–40 karakter.");
       return;
     }
-    if (profileBio.length > 240) {
+    if (cleanBio.length > 240) {
       setProfileMessage("Bio maksimal 240 karakter.");
       return;
     }
-    setAccount({ ...account, penName: cleanName, bio: profileBio.trim() });
-    setProfileMessage("Profil diperbarui di sesi uji coba ini.");
-    setProfileOpen(false);
+    setProfileMessage("Menyimpan profil ke Spreadsheet Development…");
+    try {
+      const saved = await updateMyProfile({ penName: cleanName, bio: cleanBio });
+      setAccount({ ...account, penName: saved.penName, bio: saved.bio });
+      setProfilePenName(saved.penName);
+      setProfileBio(saved.bio);
+      setProfileMessage("Profil berhasil disimpan ke Spreadsheet Development.");
+      setProfileOpen(false);
+    } catch (error) {
+      setProfileMessage(error instanceof Error ? error.message : "Profil belum berhasil disimpan. Coba lagi.");
+    }
   };
 
   const submitCurrentWork = async () => {
