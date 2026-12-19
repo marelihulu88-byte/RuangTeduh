@@ -138,6 +138,8 @@ export default function App() {
   const [profileBio, setProfileBio] = useState("");
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileAvatarData, setProfileAvatarData] = useState<string>("");
+  const [profileCoverUrl, setProfileCoverUrl] = useState<string | null>(null);
+  const [profileCoverData, setProfileCoverData] = useState<string>("");
   const [reviewMode, setReviewMode] = useState(false);
   const [adminPortalOpen, setAdminPortalOpen] = useState(false);
   const [adminTab, setAdminTab] = useState<AdminTab>("overview");
@@ -241,6 +243,7 @@ export default function App() {
       setProfilePenName(nextAccount.penName);
       setProfileBio(nextAccount.bio);
       setProfileAvatarUrl(remote.avatarUrl ?? null);
+      setProfileCoverUrl(remote.coverUrl ?? null);
     }).catch(() => { /* No active Development session. */ });
     return () => { active = false; };
   }, []);
@@ -705,6 +708,7 @@ export default function App() {
       setProfilePenName(nextAccount.penName);
       setProfileBio(nextAccount.bio);
       setProfileAvatarUrl(result.account.avatarUrl ?? null);
+      setProfileCoverUrl(result.account.coverUrl ?? null);
       setProfileAvatarData("");
       setAuthPassword("");
       setAuthMessage("");
@@ -729,13 +733,15 @@ export default function App() {
     }
     setProfileMessage("Menyimpan profil ke Spreadsheet Development…");
     try {
-      const saved = await updateMyProfile({ penName: cleanName, bio: cleanBio, ...(profileAvatarData ? { avatarData: profileAvatarData } : {}) });
+      const saved = await updateMyProfile({ penName: cleanName, bio: cleanBio, ...(profileAvatarData ? { avatarData: profileAvatarData } : {}), ...(profileCoverData ? { coverData: profileCoverData } : {}) });
       setAccount({ ...account, penName: saved.penName, bio: saved.bio });
       setProfilePenName(saved.penName);
       setProfileBio(saved.bio);
       setProfileAvatarUrl(saved.avatarUrl ?? null);
+      setProfileCoverUrl(saved.coverUrl ?? null);
       setProfileAvatarData("");
-      setProfileMessage("Profil dan foto berhasil disimpan ke Google Drive Development.");
+      setProfileCoverData("");
+      setProfileMessage("Profil, foto, dan sampul berhasil disimpan ke Google Drive Development.");
       setProfileOpen(false);
     } catch (error) {
       setProfileMessage(error instanceof Error ? error.message : "Profil belum berhasil disimpan. Coba lagi.");
@@ -894,7 +900,7 @@ export default function App() {
             {publicAuthorLoading && <p className="auth-caption">Memuat profil penulis…</p>}
             {publicAuthorError && <p className="auth-caption" role="alert">{publicAuthorError}</p>}
             {publicAuthor && <>
-              <div className="public-author-cover">
+              <div className="public-author-cover" style={publicAuthor.coverUrl ? { backgroundImage: `linear-gradient(90deg,rgba(17,31,43,.82),rgba(17,31,43,.2)),url("${publicAuthor.coverUrl}")` } : undefined}>
                 <div className="public-author-cover-glow" />
                 <span className="public-author-cover-kicker">RUANGTEDUH · AUTHOR EDITION</span>
                 <span className="public-author-cover-mark">RT.</span>
@@ -938,6 +944,29 @@ export default function App() {
             <button type="button" className="auth-close" aria-label="Tutup" onClick={() => setProfileOpen(false)}>×</button>
           </div>
           <form className="auth-form" onSubmit={saveProfile}>
+            <label className="field-label" htmlFor="profile-cover">Sampul profil penulis</label>
+            <div className="profile-cover-editor" style={profileCoverData || profileCoverUrl ? { backgroundImage: `linear-gradient(90deg,rgba(17,31,43,.72),rgba(17,31,43,.08)),url("${profileCoverData || profileCoverUrl}")` } : undefined}>
+              <span>RUANGTEDUH · AUTHOR EDITION</span><strong>Setiap penulis punya dunia.</strong>
+            </div>
+            <div className="profile-avatar-actions">
+              <input id="profile-cover" className="studio-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={async (event) => {
+                const file = event.target.files?.[0]; if (!file) return;
+                if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { setProfileMessage("Pilih sampul JPG, PNG, atau WebP."); event.target.value = ""; return; }
+                if (file.size > 2 * 1024 * 1024) { setProfileMessage("Ukuran sampul maksimal 2 MB."); event.target.value = ""; return; }
+                try {
+                  const dataUrl = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Sampul tidak dapat dibaca.")); reader.onerror = () => reject(new Error("Sampul tidak dapat dibaca.")); reader.readAsDataURL(file); });
+                  const image = await new Promise<HTMLImageElement>((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error("Format gambar tidak dapat diproses.")); img.src = dataUrl; });
+                  const canvas = document.createElement("canvas"); const scale = Math.min(1, 1600 / image.width, 700 / image.height); canvas.width = Math.max(1, Math.round(image.width * scale)); canvas.height = Math.max(1, Math.round(image.height * scale));
+                  const context = canvas.getContext("2d"); if (!context) throw new Error("Peramban tidak mendukung pemrosesan gambar.");
+                  context.drawImage(image, 0, 0, canvas.width, canvas.height); const compressed = canvas.toDataURL("image/jpeg", 0.76);
+                  if (compressed.length > 1100000) throw new Error("Sampul masih terlalu besar. Pilih gambar lain.");
+                  setProfileCoverData(compressed); setProfileMessage("Sampul siap disimpan. Tekan Simpan profil.");
+                } catch (error) { setProfileMessage(error instanceof Error ? error.message : "Sampul gagal diproses."); }
+                event.target.value = "";
+              }} />
+              <p className="auth-caption">Gambar JPG, PNG, atau WebP · maksimal 2 MB. Diperkecil otomatis.</p>
+              {profileCoverData && <button type="button" className="discovery-reset" onClick={() => setProfileCoverData("")}>Batalkan sampul baru</button>}
+            </div>
             <label className="field-label" htmlFor="profile-avatar">Foto profil</label>
             <div className="profile-avatar-editor">
               {profileAvatarData || profileAvatarUrl ? <img className="profile-avatar-preview" src={profileAvatarData || profileAvatarUrl || ""} alt="Pratinjau foto profil" /> : <span className="profile-avatar-fallback">{profilePenName.slice(0, 1).toUpperCase()}</span>}
