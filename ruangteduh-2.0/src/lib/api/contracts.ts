@@ -54,6 +54,7 @@ export interface PublicAuthorProfile {
   penName: string;
   bio: string;
   avatarUrl: string;
+  coverUrl: string;
   publishedWorksCount: number;
   works: Array<{
     id: string;
