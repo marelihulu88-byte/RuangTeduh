@@ -400,6 +400,7 @@ function handlePublicAuthor_(params, requestId) {
         penName: String(profileRow[ph.pen_name] || "Penulis RuangTeduh"),
         bio: String(profileRow[ph.bio] || ""),
         avatarUrl: String(profileRow[ph.avatar_url] || ""),
+        coverUrl: getAuthorCoverUrl_(ss, userId) || "",
         publishedWorksCount: works.length,
         works: works
       },
@@ -796,6 +797,34 @@ function handleLogout_(body, requestId) {
 
 
 /** Read the authenticated member's author profile from AUTHOR_PROFILES. */
+function getAuthorCoverUrl_(ss, userId) {
+  var sheet = ss.getSheetByName("AUTHOR_PROFILE_COVERS");
+  if (!sheet || sheet.getLastRow() < 2) return null;
+  var rows = sheet.getDataRange().getValues(); var ix = headerMap_(rows[0].map(String));
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][ix.user_id] || "") === String(userId)) return String(rows[i][ix.cover_url] || "") || null;
+  return null;
+}
+
+function saveDevelopmentCover_(dataUrl, userId, ss) {
+  var match = dataUrl.match(/^data:image\\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+  if (!match) throw new Error("Format sampul tidak valid.");
+  var encoded = match[1]; if (encoded.length > 1100000) throw new Error("Sampul terlalu besar setelah diperkecil.");
+  var bytes = Utilities.base64Decode(encoded); if (bytes.length > 850000) throw new Error("Ukuran sampul hasil kompresi melebihi batas.");
+  var props = PropertiesService.getScriptProperties(); var folderId = props.getProperty("RT2_DEV_COVER_FOLDER_ID"); var folder = null;
+  if (folderId) { try { folder = DriveApp.getFolderById(folderId); folder.getName(); } catch (e) { folder = null; } }
+  if (!folder) { folder = DriveApp.createFolder("RUANGTEDUH 2.0 DEV - SAMPUL PENULIS"); props.setProperty("RT2_DEV_COVER_FOLDER_ID", folder.getId()); }
+  var file = folder.createFile(Utilities.newBlob(bytes, "image/jpeg", "cover-" + userId + "-" + new Date().getTime() + ".jpg"));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  var url = "https://drive.google.com/thumbnail?id=" + encodeURIComponent(file.getId()) + "&sz=w1600";
+  var sheet = ss.getSheetByName("AUTHOR_PROFILE_COVERS");
+  if (!sheet) { sheet = ss.insertSheet("AUTHOR_PROFILE_COVERS"); sheet.appendRow(["user_id", "cover_url", "updated_at"]); }
+  var rows = sheet.getDataRange().getValues(); var ix = headerMap_(rows[0].map(String)); var rowNumber = 0;
+  for (var i = 1; i < rows.length; i++) if (String(rows[i][ix.user_id] || "") === String(userId)) { rowNumber = i + 1; break; }
+  if (rowNumber) { sheet.getRange(rowNumber, ix.cover_url + 1).setValue(url); sheet.getRange(rowNumber, ix.updated_at + 1).setValue(new Date()); }
+  else sheet.appendRow([userId, url, new Date()]);
+  return url;
+}
+
 function getAuthorProfileData_(ss, userId, fallbackName) {
   var sheet = ss.getSheetByName("AUTHOR_PROFILES");
   var values = sheet ? sheet.getDataRange().getValues() : [];
@@ -806,12 +835,13 @@ function getAuthorProfileData_(ss, userId, fallbackName) {
         return {
           penName: String(values[i][ix.pen_name] || fallbackName || ""),
           bio: String(values[i][ix.bio] || ""),
-          avatarUrl: String(values[i][ix.avatar_url] || "") || null
+          avatarUrl: String(values[i][ix.avatar_url] || "") || null,
+          coverUrl: getAuthorCoverUrl_(ss, userId)
         };
       }
     }
   }
-  return { penName: String(fallbackName || ""), bio: "", avatarUrl: null };
+  return { penName: String(fallbackName || ""), bio: "", avatarUrl: null, coverUrl: getAuthorCoverUrl_(ss, userId) };
 }
 
 function handleMyProfile_(params, requestId) {
@@ -820,7 +850,7 @@ function handleMyProfile_(params, requestId) {
   var profile = getAuthorProfileData_(context.spreadsheet, context.userId, context.penName);
   return jsonResponse_({ ok: true, data: {
     id: context.userId, email: context.email, penName: profile.penName,
-    bio: profile.bio, avatarUrl: profile.avatarUrl, role: context.role
+    bio: profile.bio, avatarUrl: profile.avatarUrl, coverUrl: profile.coverUrl, role: context.role
   }, requestId: requestId });
 }
 
@@ -830,11 +860,15 @@ function handleSaveMyProfile_(body, requestId) {
   var penName = String(body.penName || "").trim();
   var bio = String(body.bio || "").trim();
   var avatarData = String(body.avatarData || "").trim();
+  var coverData = String(body.coverData || "").trim();
   if (penName.length < 2 || penName.length > 40) return authError_("VALIDATION_ERROR", "Nama pena harus terdiri dari 2–40 karakter.", requestId);
   if (bio.length > 240) return authError_("VALIDATION_ERROR", "Bio maksimal 240 karakter.", requestId);
   if (avatarData && avatarData.length > 1100000) return authError_("VALIDATION_ERROR", "Ukuran foto terlalu besar. Maksimal 2 MB sebelum kompresi.", requestId);
+  if (coverData && coverData.length > 1100000) return authError_("VALIDATION_ERROR", "Ukuran sampul terlalu besar setelah kompresi.", requestId);
   var ss = context.spreadsheet;
   var uploadedAvatarUrl = "";
+  var uploadedCoverUrl = "";
+  if (coverData) { try { uploadedCoverUrl = saveDevelopmentCover_(coverData, context.userId, ss); } catch (coverError) { return authError_("COVER_UPLOAD_FAILED", String(coverError && coverError.message ? coverError.message : "Sampul gagal diunggah."), requestId); } }
   if (avatarData) {
     try {
       uploadedAvatarUrl = saveDevelopmentAvatar_(avatarData, context.userId);
@@ -878,7 +912,7 @@ function handleSaveMyProfile_(body, requestId) {
   var saved = getAuthorProfileData_(ss, context.userId, penName);
   return jsonResponse_({ ok: true, data: {
     id: context.userId, email: context.email, penName: saved.penName,
-    bio: saved.bio, avatarUrl: saved.avatarUrl, role: context.role
+    bio: saved.bio, avatarUrl: saved.avatarUrl, coverUrl: saved.coverUrl, role: context.role
   }, requestId: requestId });
 }
 
