@@ -281,6 +281,17 @@ export default {
         const value = incoming.searchParams.get(key);
         if (value !== null) params.set(key, value.slice(0, key === "q" ? 160 : 80));
       }
+    } else if (incoming.pathname.startsWith("/api/v1/public/authors/")) {
+      action = "public_author";
+      const encodedId = incoming.pathname.slice("/api/v1/public/authors/".length);
+      let authorId = "";
+      try { authorId = decodeURIComponent(encodedId); } catch {
+        return jsonResponse(failure("VALIDATION_ERROR", "ID profil tidak valid.", requestId), 400, origin, allowedOrigin);
+      }
+      if (!authorId || authorId.length > 128 || authorId.includes("/")) {
+        return jsonResponse(failure("VALIDATION_ERROR", "ID profil tidak valid.", requestId), 400, origin, allowedOrigin);
+      }
+      params.set("id", authorId);
     } else if (incoming.pathname === "/api/v1/auth/verify") {
       action = "verify_email";
       const token = incoming.searchParams.get("token") || "";
