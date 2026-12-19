@@ -894,7 +894,7 @@ export default function App() {
                   type="button"
                   className={followedAuthorIds.includes(publicAuthor.id) ? "public-author-follow is-following" : "public-author-follow"}
                   aria-pressed={followedAuthorIds.includes(publicAuthor.id)}
-                  disabled={!account || followBusyAuthorId === publicAuthor.id}
+                  disabled={followBusyAuthorId === publicAuthor.id}
                   onClick={() => void toggleFollow(publicAuthor.id)}
                 >
                   <span aria-hidden="true">{followedAuthorIds.includes(publicAuthor.id) ? "✓" : "+"}</span>
