@@ -1735,10 +1735,13 @@ function handleAdminReports_(params, requestId) {
     for(var u=1;u<users.length;u++) names[String(users[u][ui.id]||"")]=String(users[u][ui.display_name]||"Pembaca");
     var items=[];
     for(var i=1;i<reports.length;i++){
-      if(String(reports[i][ri.status]||"")!=="open" || String(reports[i][ri.target_type]||"")!=="comment") continue;
+      if(String(reports[i][ri.target_type]||"")!=="comment") continue;
       var targetId=String(reports[i][ri.target_id]||""), comment=null;
       for(var j=1;j<comments.length;j++) if(String(comments[j][ci.id]||"")===targetId){comment=comments[j];break;}
-      items.push({id:String(reports[i][ri.id]||""),targetType:"comment",targetId:targetId,reason:String(reports[i][ri.reason]||""),status:"open",createdAt:reports[i][ri.created_at] instanceof Date?reports[i][ri.created_at].toISOString():String(reports[i][ri.created_at]||""),comment:comment?{id:targetId,authorName:names[String(comment[ci.user_id]||"")]||"Pembaca",content:String(comment[ci.content]||""),status:String(comment[ci.status]||"visible")} : null});
+      var reportStatus=String(reports[i][ri.status]||"");
+      var commentStatus=comment?String(comment[ci.status]||"visible"):"deleted";
+      if(reportStatus!=="open" && commentStatus!=="hidden") continue;
+      items.push({id:String(reports[i][ri.id]||""),targetType:"comment",targetId:targetId,reason:String(reports[i][ri.reason]||""),status:reportStatus,createdAt:reports[i][ri.created_at] instanceof Date?reports[i][ri.created_at].toISOString():String(reports[i][ri.created_at]||""),comment:comment?{id:targetId,authorName:names[String(comment[ci.user_id]||"")]||"Pembaca",content:String(comment[ci.content]||""),status:commentStatus} : null});
     }
     return jsonResponse_({ok:true,data:{items:items},requestId:requestId});
   }catch(error){return authError_("REPORTS_READ_FAILED","Laporan belum dapat dimuat.",requestId);}
