@@ -204,6 +204,8 @@ export default function App() {
   const [apiRevisions, setApiRevisions] = useState<WorkRevision[]>([]);
   const [catalogueStatus, setCatalogueStatus] = useState<"loading" | "connected" | "fallback">("loading");
   const [readerLoading, setReaderLoading] = useState(false);
+  const [apiLoadingCount, setApiLoadingCount] = useState(0);
+  const [apiLoadingSlow, setApiLoadingSlow] = useState(false);
   const [publicAuthor, setPublicAuthor] = useState<PublicAuthorProfile | null>(null);
   const [publicAuthorLoading, setPublicAuthorLoading] = useState(false);
   const [publicAuthorError, setPublicAuthorError] = useState("");
@@ -229,6 +231,22 @@ export default function App() {
     return (!query || haystack.includes(query)) && (discoveryCategory === "Semua kategori" || work.category === discoveryCategory) && (discoveryMood === "Semua suasana" || work.mood === discoveryMood);
   });
   const communityWorkIds = visibleWorks.map((work) => work.id).join("|");
+
+  useEffect(() => {
+    const handleApiLoading = (event: Event) => {
+      const detail = (event as CustomEvent<{ active: number }>).detail;
+      setApiLoadingCount(Math.max(0, detail?.active ?? 0));
+    };
+    window.addEventListener("rt2:api-loading", handleApiLoading);
+    return () => window.removeEventListener("rt2:api-loading", handleApiLoading);
+  }, []);
+
+  useEffect(() => {
+    if (apiLoadingCount === 0) { setApiLoadingSlow(false); return; }
+    setApiLoadingSlow(false);
+    const timer = window.setTimeout(() => setApiLoadingSlow(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [apiLoadingCount]);
 
   useEffect(() => {
     if (apiWorks === null) { setCommunityComments([]); return; }
@@ -896,6 +914,7 @@ export default function App() {
 
   return (
     <main className="app-shell" data-atmosphere={selectedAtmosphere.toLowerCase().replaceAll(" ", "-")} data-quiet={quietMode}>
+      {apiLoadingCount > 0 && <div className="rt2-loading-screen" role="status" aria-live="polite"><div className="rt2-loading-card"><div className="rt2-loading-mark">rt</div><div className="rt2-loading-orbit"><span /><span /><span /></div><p className="eyebrow">RUANGTEDUH · DEVELOPMENT</p><h2>{apiLoadingSlow ? "Kami sedang menghubungkan ruangmu." : "Menyiapkan ruang teduh."}</h2><p>{apiLoadingSlow ? "Server membutuhkan sedikit waktu. Mohon tunggu, jangan tekan tombol berulang kali." : "Menghubungkan dengan aman ke ruang baca dan tulismu."}</p><div className="rt2-loading-track"><span /></div><small>{apiLoadingSlow ? "Koneksi masih diproses…" : "Memeriksa koneksi…"}</small></div></div>}
       <header className="topbar">
         <a className="brand" href="/" aria-label="RuangTeduh beranda">
           <span className="brand-mark">rt</span>
