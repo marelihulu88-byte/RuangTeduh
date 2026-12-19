@@ -37,11 +37,19 @@ function resolveApiUrl(path: string): URL {
   return new URL(path.slice(1), base.toString().endsWith("/") ? base : new URL(base.toString() + "/"));
 }
 
+let activeApiRequests = 0;
+
+function announceApiLoading(active: number): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("rt2:api-loading", { detail: { active } }));
+}
+
 export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
   timeoutMs = 12000,
 ): Promise<T> {
+  activeApiRequests += 1;
+  announceApiLoading(activeApiRequests);
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   const headers = new Headers(init.headers);
@@ -77,5 +85,7 @@ export async function apiRequest<T>(
     throw new ApiClientError("Tidak dapat terhubung ke layanan Development.", "NETWORK_ERROR");
   } finally {
     window.clearTimeout(timeout);
+    activeApiRequests = Math.max(0, activeApiRequests - 1);
+    announceApiLoading(activeApiRequests);
   }
 }
