@@ -232,17 +232,28 @@ export default {
         "/api/v1/studio/drafts/submit": "submit_draft",
         "/api/v1/admin/moderation/decision": "decide_moderation",
         "/api/v1/account/notifications/read": "mark_notification_read",
-        "/api/v1/account/profile": "save_profile"
+        "/api/v1/account/profile": "save_profile",
+        "/api/v1/works/comments": "add_comment",
+        "/api/v1/works/rating": "rate_work",
+        "/api/v1/comments/reports": "report_comment",
+        "/api/v1/admin/reports/decision": "decide_report",
+        "/api/v1/comments/delete": "delete_comment"
       };
       const followMatch = incoming.pathname.match(/^\/api\/v1\/authors\/([^/]+)\/follow$/);
-      const action = routeActions[incoming.pathname] || (followMatch ? "set_author_follow" : "");
+      const commentMatch = incoming.pathname.match(/^\/api\/v1\/works\/([^/]+)\/comments$/);
+      const ratingMatch = incoming.pathname.match(/^\/api\/v1\/works\/([^/]+)\/rating$/);
+      const reportMatch = incoming.pathname.match(/^\/api\/v1\/comments\/([^/]+)\/reports$/);
+      const deleteCommentMatch = incoming.pathname.match(/^\/api\/v1\/comments\/([^/]+)\/delete$/);
+      const action = routeActions[incoming.pathname] || (followMatch ? "set_author_follow" : commentMatch ? "add_comment" : ratingMatch ? "rate_work" : reportMatch ? "report_comment" : deleteCommentMatch ? "delete_comment" : "");
+      if (commentMatch || ratingMatch) { try { body.workId = decodeURIComponent((commentMatch || ratingMatch)[1]); } catch { return jsonResponse(failure("VALIDATION_ERROR", "ID karya tidak valid.", requestId), 400, origin, allowedOrigin); } }
+      if (reportMatch || deleteCommentMatch) { try { body.commentId = decodeURIComponent((reportMatch || deleteCommentMatch)[1]); } catch { return jsonResponse(failure("VALIDATION_ERROR", "ID komentar tidak valid.", requestId), 400, origin, allowedOrigin); } }
       if (followMatch) {
         try { body.authorId = decodeURIComponent(followMatch[1]); } catch { return jsonResponse(failure("VALIDATION_ERROR", "ID penulis tidak valid.", requestId), 400, origin, allowedOrigin); }
         body.following = body.following !== false;
       }
       if (!action) return jsonResponse(failure("NOT_FOUND", "Rute API Development tidak ditemukan.", requestId), 404, origin, allowedOrigin);
       if (action === "register") body.verificationOrigin = allowedOrigin;
-      if (["logout", "save_draft", "delete_draft", "submit_draft", "decide_moderation", "mark_notification_read", "save_profile", "set_author_follow"].includes(action)) body.sessionToken = readSessionCookie(request);
+      if (["logout", "save_draft", "delete_draft", "submit_draft", "decide_moderation", "mark_notification_read", "save_profile", "set_author_follow", "add_comment", "rate_work", "report_comment", "decide_report", "delete_comment"].includes(action)) body.sessionToken = readSessionCookie(request);
       const payload = await callAppsScriptPost(env.APPS_SCRIPT_DEV_URL, action, body, requestId);
       if (!payload.ok) return authJsonResponse(payload, payload.error.code === "RATE_LIMITED" ? 429 : 400, origin, allowedOrigin);
       const headers = {};
@@ -270,6 +281,14 @@ export default {
       const token = readSessionCookie(request);
       if (!token) return authJsonResponse(failure("UNAUTHENTICATED", "Silakan masuk terlebih dahulu.", requestId), 401, origin, allowedOrigin);
       params.set("sessionToken", token);
+    } else if (incoming.pathname.startsWith("/api/v1/public/works/") && incoming.pathname.endsWith("/community")) {
+      action = "public_community";
+      const encoded = incoming.pathname.slice("/api/v1/public/works/".length, -"/community".length);
+      let postId = ""; try { postId = decodeURIComponent(encoded); } catch { return jsonResponse(failure("VALIDATION_ERROR", "ID karya tidak valid.", requestId), 400, origin, allowedOrigin); }
+      if (!postId || postId.length > 128 || postId.includes("/")) return jsonResponse(failure("VALIDATION_ERROR", "ID karya tidak valid.", requestId), 400, origin, allowedOrigin);
+      params.set("postId", postId); const viewerToken = readSessionCookie(request); if (viewerToken) params.set("sessionToken", viewerToken);
+    } else if (incoming.pathname === "/api/v1/admin/reports") {
+      action = "admin_reports"; const token = readSessionCookie(request); if (!token) return authJsonResponse(failure("UNAUTHENTICATED", "Silakan masuk terlebih dahulu.", requestId), 401, origin, allowedOrigin); params.set("sessionToken", token);
     } else if (incoming.pathname === "/api/v1/account/follows") {
       action = "my_follows";
       const token = readSessionCookie(request);
